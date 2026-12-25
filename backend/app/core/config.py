@@ -2,7 +2,7 @@ from functools import lru_cache
 from pathlib import Path
 from typing import Literal
 
-from pydantic import model_validator
+from pydantic import Field, SecretStr, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 DEV_SECRET = "development-only-secret-not-for-production"  # noqa: S105
@@ -44,10 +44,16 @@ class Settings(BaseSettings):
     model_cache: str | None = None
 
     # The mock is deterministic and needs no account. "claude" reads ANTHROPIC_API_KEY.
-    llm_provider: Literal["mock", "claude"] = "mock"
+    # "groq" is a free plan with low limits, for tests with invented data only.
+    llm_provider: Literal["mock", "claude", "groq"] = "mock"
     llm_agent_model: str = "claude-opus-5-6"
     llm_verify_model: str = "claude-opus-5-6"
     llm_summary_model: str = "claude-opus-5-6"
+    groq_api_key: SecretStr = Field(SecretStr(""), validation_alias="GROQ_API_KEY")
+    groq_base_url: str = "https://api.groq.com/openai/v1"
+    groq_model: str = "openai/gpt-oss-120b"
+    # A longer wait for the rate limit goes back to the job queue instead of blocking the turn.
+    llm_max_wait_s: float = 20
     llm_effort: Literal["low", "medium", "high"] = "medium"
     llm_timeout_s: float = 30
     turn_timeout_s: float = 60
@@ -108,6 +114,8 @@ class Settings(BaseSettings):
             raise ValueError("Set APP_ENTERPRISE_API_KEY in production.")
         if self.s3_secret_key.startswith("dev-"):
             raise ValueError("Set object storage credentials in production.")
+        if self.llm_provider == "groq":
+            raise ValueError("The free plan is for tests with invented data, not for production.")
         if self.retrieval_models == "fake":
             raise ValueError("Fake retrieval models are for tests only.")
         if not self.cookie_secure:

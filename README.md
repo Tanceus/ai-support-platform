@@ -42,6 +42,19 @@ ant auth login   # or set ANTHROPIC_API_KEY, ant CLI: https://platform.claude.co
 
 The default model, Claude Opus 5.6, requires 30-day data retention at Anthropic. Run the evaluation before you trust the answers.
 
+### With a free model
+
+Groq's free plan can be used for tests. Create a key at https://console.groq.com and add it to `.env`:
+
+```
+APP_LLM_PROVIDER=groq
+GROQ_API_KEY=...
+```
+
+- Use it with **invented data only**. Everything that a customer writes goes to Groq. In production the application refuses to start with it.
+- In December 2026 the free plan allowed 10 requests a minute and 100 a day, which is roughly 25 to 30 customer messages. After that, conversations go to the team.
+- The stand-in stays the default, and CI uses only the stand-in. To try 10 development cases with Groq, run `python -m evals.real --sample` in `backend`. It takes about 15 minutes.
+
 ## How it works
 
 ```mermaid

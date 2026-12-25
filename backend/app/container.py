@@ -26,6 +26,18 @@ from app.modules.tools.executor import ToolExecutor
 def build_llm(settings: Settings) -> LLMProvider:
     if settings.llm_provider == "mock":
         return MockProvider(settings.mock_llm_delay_s)
+    if settings.llm_provider == "groq":
+        from app.adapters.llm.openai_compatible import OpenAICompatibleProvider
+
+        return OpenAICompatibleProvider(
+            "groq",
+            settings.groq_base_url,
+            settings.groq_api_key,
+            settings.groq_model,
+            effort=settings.llm_effort,
+            timeout_s=settings.llm_timeout_s,
+            max_wait_s=settings.llm_max_wait_s,
+        )
     from app.adapters.llm.claude import ClaudeProvider
 
     return ClaudeProvider(settings)

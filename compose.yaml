@@ -25,6 +25,7 @@ x-settings: &settings
   APP_ALLOWED_ORIGINS: ${APP_ALLOWED_ORIGINS:-["http://localhost:8088"]}
   APP_LLM_PROVIDER: ${APP_LLM_PROVIDER:-mock}
   ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:-}
+  GROQ_API_KEY: ${GROQ_API_KEY:-}
 
 x-backend: &backend
   build: { context: ., dockerfile: deploy/backend.Dockerfile }
