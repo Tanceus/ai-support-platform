@@ -1,0 +1,92 @@
+{
+ "provider": "mock",
+ "model": "stand-in with 1 s added per call",
+ "date": "2026-12-25",
+ "machine": "Windows, 16 logical CPUs",
+ "setup": {
+  "customers": 100,
+  "seconds": 75,
+  "api_processes": 1,
+  "workers": 1,
+  "page_requests_per_second": 50
+ },
+ "limitations": [
+  "The model is a stand-in, so reply times say what the platform adds, not what a real model needs.",
+  "The load generator, databases and application share one computer that also ran other programs.",
+  "Each customer reads for 15 to 30 seconds between questions and keeps one live stream open."
+ ],
+ "summary": [
+  {
+   "name": "Message accepted, 95th percentile",
+   "value": 0.35,
+   "unit": "seconds",
+   "sample_size": 299,
+   "target": null,
+   "met": null
+  },
+  {
+   "name": "Reply shown, median",
+   "value": 4.075,
+   "unit": "seconds",
+   "sample_size": 299,
+   "target": null,
+   "met": null
+  },
+  {
+   "name": "Reply shown, 95th percentile",
+   "value": 5.775,
+   "unit": "seconds",
+   "sample_size": 299,
+   "target": 12,
+   "met": true
+  },
+  {
+   "name": "Staff pages, median",
+   "value": 0.035,
+   "unit": "seconds",
+   "sample_size": 1500,
+   "target": null,
+   "met": null
+  },
+  {
+   "name": "Staff pages, 95th percentile",
+   "value": 0.993,
+   "unit": "seconds",
+   "sample_size": 1500,
+   "target": 0.2,
+   "met": false
+  },
+  {
+   "name": "Chat requests that failed",
+   "value": 0,
+   "unit": "count",
+   "sample_size": 299
+  },
+  {
+   "name": "Replies that took over 60 s",
+   "value": 0,
+   "unit": "count",
+   "sample_size": 299
+  },
+  {
+   "name": "Conversations handed to a person",
+   "value": 5,
+   "unit": "count",
+   "sample_size": 299
+  },
+  {
+   "name": "Staff page requests that failed",
+   "value": 0,
+   "unit": "count",
+   "sample_size": 1500
+  }
+ ],
+ "pages": {
+  "/conversations": 0.976,
+  "/escalations": 0.814,
+  "/tickets": 0.969,
+  "/approvals": 1.036,
+  "/me": 1.0,
+  "/documents": 1.015
+ }
+}

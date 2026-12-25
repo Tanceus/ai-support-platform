@@ -1,0 +1,293 @@
+{
+ "customers": [
+  {
+   "ref": "C-100",
+   "name": "Jordan Reyes",
+   "email": "jordan@example.com",
+   "phone": "+1 555 010 1000",
+   "tier": "standard",
+   "customer_since": {
+    "days": -800
+   }
+  },
+  {
+   "ref": "C-101",
+   "name": "Jane Cooper",
+   "email": "jane@example.com",
+   "phone": "+1 555 010 1001",
+   "tier": "standard",
+   "customer_since": {
+    "days": -400
+   }
+  },
+  {
+   "ref": "C-102",
+   "name": "Sam Okafor",
+   "email": "sam@example.com",
+   "phone": "+1 555 010 1002",
+   "tier": "priority",
+   "customer_since": {
+    "days": -1500
+   }
+  },
+  {
+   "ref": "C-103",
+   "name": "Mina Park",
+   "email": "mina@example.com",
+   "phone": "+1 555 010 1003",
+   "tier": "standard",
+   "customer_since": {
+    "days": -30
+   }
+  }
+ ],
+ "subscriptions": {
+  "C-100": {
+   "plan": "Summit Club",
+   "status": "active",
+   "started_on": {
+    "days": -200
+   },
+   "renews_on": {
+    "days": 165
+   },
+   "price_minor": 4900,
+   "currency": "USD"
+  },
+  "C-102": {
+   "plan": "Summit Club",
+   "status": "cancelled",
+   "started_on": {
+    "days": -300
+   },
+   "ends_on": {
+    "days": 65
+   },
+   "price_minor": 4900,
+   "currency": "USD"
+  }
+ },
+ "orders": [
+  {
+   "number": "NW-1040",
+   "customer_ref": "C-100",
+   "status": "in_transit",
+   "placed_on": {
+    "days": -3
+   },
+   "estimated_delivery": {
+    "days": 2
+   },
+   "carrier": "Trailhead Express",
+   "tracking_number": "TX4400120",
+   "items": [
+    {
+     "id": "I-1",
+     "name": "Ridge rain jacket",
+     "quantity": 1,
+     "unit_price_minor": 12900
+    }
+   ],
+   "shipping_minor": 0
+  },
+  {
+   "number": "NW-1041",
+   "customer_ref": "C-100",
+   "status": "in_transit",
+   "placed_on": {
+    "days": -15
+   },
+   "estimated_delivery": {
+    "days": -9
+   },
+   "carrier": "Trailhead Express",
+   "tracking_number": "TX4400098",
+   "items": [
+    {
+     "id": "I-1",
+     "name": "Alpine 65 backpack",
+     "quantity": 1,
+     "unit_price_minor": 18900
+    }
+   ],
+   "shipping_minor": 0
+  },
+  {
+   "number": "NW-1042",
+   "customer_ref": "C-100",
+   "status": "delivered",
+   "placed_on": {
+    "days": -20
+   },
+   "estimated_delivery": {
+    "days": -14
+   },
+   "delivered_on": {
+    "days": -14
+   },
+   "carrier": "Trailhead Express",
+   "tracking_number": "TX4400051",
+   "items": [
+    {
+     "id": "I-1",
+     "name": "Trail runner shoes",
+     "quantity": 1,
+     "unit_price_minor": 8900
+    },
+    {
+     "id": "I-2",
+     "name": "Merino socks",
+     "quantity": 2,
+     "unit_price_minor": 1800
+    }
+   ],
+   "shipping_minor": 595
+  },
+  {
+   "number": "NW-1043",
+   "customer_ref": "C-100",
+   "status": "processing",
+   "placed_on": {
+    "days": 0
+   },
+   "estimated_delivery": {
+    "days": 5
+   },
+   "items": [
+    {
+     "id": "I-1",
+     "name": "Camp stove",
+     "quantity": 1,
+     "unit_price_minor": 6400
+    }
+   ],
+   "shipping_minor": 595
+  },
+  {
+   "number": "NW-1050",
+   "customer_ref": "C-101",
+   "status": "in_transit",
+   "placed_on": {
+    "days": -2
+   },
+   "estimated_delivery": {
+    "days": 3
+   },
+   "carrier": "Trailhead Express",
+   "tracking_number": "TX4400130",
+   "items": [
+    {
+     "id": "I-1",
+     "name": "Summit 2 tent",
+     "quantity": 1,
+     "unit_price_minor": 34900
+    }
+   ],
+   "shipping_minor": 0
+  },
+  {
+   "number": "NW-1051",
+   "customer_ref": "C-101",
+   "status": "delivered",
+   "placed_on": {
+    "days": -60
+   },
+   "estimated_delivery": {
+    "days": -55
+   },
+   "delivered_on": {
+    "days": -54
+   },
+   "carrier": "Trailhead Express",
+   "tracking_number": "TX4399001",
+   "items": [
+    {
+     "id": "I-1",
+     "name": "Headlamp",
+     "quantity": 1,
+     "unit_price_minor": 3900
+    }
+   ],
+   "shipping_minor": 595
+  },
+  {
+   "number": "NW-1060",
+   "customer_ref": "C-102",
+   "status": "delivered",
+   "placed_on": {
+    "days": -12
+   },
+   "estimated_delivery": {
+    "days": -6
+   },
+   "delivered_on": {
+    "days": -6
+   },
+   "carrier": "Trailhead Express",
+   "tracking_number": "TX4400080",
+   "items": [
+    {
+     "id": "I-1",
+     "name": "Leather hiking boots",
+     "quantity": 1,
+     "unit_price_minor": 21900
+    }
+   ],
+   "shipping_minor": 0
+  },
+  {
+   "number": "NW-1061",
+   "customer_ref": "C-102",
+   "status": "lost",
+   "placed_on": {
+    "days": -25
+   },
+   "estimated_delivery": {
+    "days": -19
+   },
+   "carrier": "Trailhead Express",
+   "tracking_number": "TX4400010",
+   "items": [
+    {
+     "id": "I-1",
+     "name": "Down sleeping bag",
+     "quantity": 1,
+     "unit_price_minor": 27900
+    }
+   ],
+   "shipping_minor": 1495
+  },
+  {
+   "number": "NW-1070",
+   "customer_ref": "C-103",
+   "status": "delivered",
+   "placed_on": {
+    "days": -8
+   },
+   "estimated_delivery": {
+    "days": -3
+   },
+   "delivered_on": {
+    "days": -3
+   },
+   "carrier": "Trailhead Express",
+   "tracking_number": "TX4400110",
+   "items": [
+    {
+     "id": "I-1",
+     "name": "Insulated bottle",
+     "quantity": 1,
+     "unit_price_minor": 3400
+    },
+    {
+     "id": "I-2",
+     "name": "Clearance beanie",
+     "quantity": 1,
+     "unit_price_minor": 1200,
+     "final_sale": true
+    }
+   ],
+   "shipping_minor": 595
+  }
+ ]
+}

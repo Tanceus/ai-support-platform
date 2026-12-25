@@ -1,0 +1,16 @@
+{
+  "northwind": [
+    { "file": "shipping-policy.md", "title": "Shipping policy", "category": "shipping", "visibility": "public" },
+    { "file": "shipping-rates.csv", "title": "Shipping rates", "category": "shipping", "visibility": "public" },
+    { "file": "returns-policy.md", "title": "Returns policy", "category": "returns", "visibility": "public" },
+    { "file": "refund-policy.docx", "title": "Refund policy", "category": "refunds", "visibility": "public" },
+    { "file": "membership.html", "title": "Summit Club membership", "category": "subscription", "visibility": "public" },
+    { "file": "warranty.pdf", "title": "Product warranty", "category": "product", "visibility": "public" },
+    { "file": "product-care.txt", "title": "Product care guide", "category": "product", "visibility": "public" },
+    { "file": "internal-refund-guidelines.md", "title": "Refund guidelines for staff", "category": "refunds", "visibility": "internal" }
+  ],
+  "contoso": [
+    { "file": "shipping-policy.md", "title": "Delivery policy", "category": "shipping", "visibility": "public" },
+    { "file": "returns-policy.md", "title": "Returns policy", "category": "returns", "visibility": "public" }
+  ]
+}

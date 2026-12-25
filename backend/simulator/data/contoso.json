@@ -1,0 +1,39 @@
+{
+ "customers": [
+  {
+   "ref": "H-1",
+   "name": "Lee Novak",
+   "email": "lee@example.com",
+   "phone": "+1 555 010 2000",
+   "tier": "standard",
+   "customer_since": {
+    "days": -90
+   }
+  }
+ ],
+ "subscriptions": {},
+ "orders": [
+  {
+   "number": "CH-2001",
+   "customer_ref": "H-1",
+   "status": "in_transit",
+   "placed_on": {
+    "days": -4
+   },
+   "estimated_delivery": {
+    "days": 4
+   },
+   "carrier": "Homeward Freight",
+   "tracking_number": "HF100200",
+   "items": [
+    {
+     "id": "I-1",
+     "name": "Oak side table",
+     "quantity": 1,
+     "unit_price_minor": 15900
+    }
+   ],
+   "shipping_minor": 2900
+  }
+ ]
+}

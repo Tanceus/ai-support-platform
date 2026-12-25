@@ -1,0 +1,6 @@
+Destination,Method,Order value,Price
+United States,Standard,Under 75 USD,5.95 USD
+United States,Standard,75 USD or more,Free
+United States,Express,Any,14.95 USD
+Canada,Standard,Any,19.95 USD
+Alaska and Hawaii,Standard,Any,12.95 USD

@@ -1,0 +1,97 @@
+# Enterprise AI Customer Support Agent
+
+A multi-tenant support platform. It answers customers from approved company knowledge, takes permitted actions in business systems, and hands sensitive or uncertain cases to people, with a full record of what happened.
+
+> **Status:** complete enough for a local demo and a technical review. **Not deployed, and not ready for production.** The AI has only been tested with a rule-based stand-in, not a real model. See [what is done, partial and missing](docs/STATUS.md).
+
+## What it does
+
+- **Customers** ask in a chat. Every policy answer cites its source. If there is no source, the assistant says so.
+- **The AI** can look up orders and memberships, create tickets and request refunds. It can never pay a refund: a person decides.
+- **Agents** take over conversations with the whole history, write notes, manage tickets and approve refunds up to their limit.
+- **Managers and administrators** maintain documents, people and settings, and see analytics and the audit log.
+- **Organizations** are separated in the database itself, not only in the application.
+
+## Start it
+
+You need Docker with about 5 GB of free memory. No cloud account or AI key is needed.
+
+```bash
+docker compose --profile app up -d --build --wait
+docker compose run --rm seed
+```
+
+Open http://localhost:8088. The [demo guide](docs/demo.md) has accounts and eight scenarios to try. For Prometheus (port 9190) and Grafana (port 3100), add `--profile monitoring`.
+
+Stop with `docker compose --profile app --profile monitoring down`. Add `-v` only if you also want to delete all data.
+
+### With Claude
+
+Containers read an API key. Put these two lines in `.env` (see [.env.example](.env.example)) and start again:
+
+```
+APP_LLM_PROVIDER=claude
+ANTHROPIC_API_KEY=...
+```
+
+Outside Docker, use:
+
+```bash
+ant auth login   # or set ANTHROPIC_API_KEY, ant CLI: https://platform.claude.com/docs/en/cli-sdks-libraries/cli/quickstart
+```
+
+The default model, Claude Opus 5.6, requires 30-day data retention at Anthropic. Run the evaluation before you trust the answers.
+
+## How it works
+
+```mermaid
+flowchart LR
+  B[Browser] --> N[Nginx] --> A[API]
+  A --> P[(PostgreSQL<br/>data, vectors, jobs)]
+  A --> S[(File storage)]
+  A -. hints, limits .- R[(Redis)]
+  W[Worker] --> P
+  W --> S
+  W --> L[Claude or stand-in]
+  W --> E[CRM, orders, tickets<br/>simulated]
+```
+
+A message is stored first, then a worker answers it. The model chooses tools, but code decides whether a call is allowed. Every draft answer is checked against its sources and tool results. If it fails twice, a person takes over. Nothing unchecked reaches the customer. More: [architecture](docs/phase-0/03-architecture.md), [decisions](docs/phase-0/09-technology-decisions.md).
+
+## Develop
+
+You need Python 3.13 with [uv](https://docs.astral.sh/uv/), Node 24 and Docker.
+
+```bash
+docker compose up -d --wait          # databases only
+cd backend
+uv sync
+uv run pytest                        # uses its own databases
+uv run ruff check . && uv run mypy app simulator && uv run lint-imports
+PYTHONPATH=..:. uv run python -m evals.run --quick
+cd ../frontend
+npm ci && npm run lint && npm test && npm run build
+```
+
+On Windows, set `PYTHONPATH` to `..;.` instead.
+
+| Folder | Content |
+|---|---|
+| `backend/app/modules` | Features, one folder each |
+| `backend/app/adapters` | Model, storage, business systems |
+| `backend/simulator` | Simulated CRM, orders and tickets |
+| `backend/migrations` | Database schema in SQL |
+| `frontend/src` | Web app |
+| `evals` | Labelled cases, runners and [reports](evals/reports) |
+| `deploy` | Images, Nginx, monitoring, backup, server setup |
+
+## Documents
+
+| Topic | Where |
+|---|---|
+| Done, partial, missing, roadmap | [Status](docs/STATUS.md) |
+| Results | [Tests](docs/test-report.md), [evaluation](evals/reports/rag.md), [performance](docs/performance-report.md) |
+| Security | [Threat model](docs/phase-0/08-threat-model.md), [test report](docs/security-report.md) |
+| Operation | [Deployment](docs/deployment.md), [runbook](docs/runbook.md) |
+| API | [Contract](docs/phase-0/06-api.md), or `/api/docs` on a running development API |
+| Design | [Requirements](docs/phase-0/01-prd.md), [architecture](docs/phase-0/03-architecture.md), [database](docs/phase-0/05-database.md), [sequences](docs/phase-0/07-sequences.md), [decisions](docs/phase-0/09-technology-decisions.md) |

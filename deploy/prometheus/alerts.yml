@@ -1,0 +1,43 @@
+# Every alert names what a customer would notice, and docs/runbook.md says what to do.
+groups:
+  - name: support
+    rules:
+      - alert: ServiceDown
+        expr: up == 0
+        for: 1m
+        labels: { severity: page }
+        annotations: { summary: "{{ $labels.job }} is not responding" }
+      - alert: ApiErrors
+        expr: sum(rate(http_requests_total{status=~"5.."}[5m])) / sum(rate(http_requests_total[5m])) > 0.02
+        for: 5m
+        labels: { severity: page }
+        annotations: { summary: "More than 2% of requests fail" }
+      - alert: CustomersWaitForTheAI
+        expr: histogram_quantile(0.95, sum(rate(agent_turn_seconds_bucket[10m])) by (le)) > 30
+        for: 10m
+        labels: { severity: page }
+        annotations: { summary: "AI replies take longer than 30 seconds" }
+      - alert: QueueIsBehind
+        expr: jobs_oldest_seconds > 60
+        for: 3m
+        labels: { severity: page }
+        annotations: { summary: "Work has been waiting for more than a minute" }
+      - alert: JobsNeedAttention
+        expr: jobs_dead > 0
+        for: 1m
+        labels: { severity: ticket }
+        annotations: { summary: "Jobs failed on every attempt" }
+      - alert: ModelErrors
+        expr: sum(rate(llm_calls_total{result!="ok"}[5m])) / sum(rate(llm_calls_total[5m])) > 0.1
+        for: 5m
+        labels: { severity: page }
+        annotations: { summary: "More than 10% of model calls fail" }
+      - alert: ExternalSystemDown
+        expr: adapter_circuit_open == 1
+        for: 2m
+        labels: { severity: ticket }
+        annotations: { summary: "Calls to {{ $labels.system }} are blocked after repeated failures" }
+      - alert: ManyRefusedToolCalls
+        expr: sum(increase(tool_calls_total{status="denied"}[10m])) > 20
+        labels: { severity: ticket }
+        annotations: { summary: "Unusually many tool calls were denied. This can be an attack." }

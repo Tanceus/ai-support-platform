@@ -1,0 +1,43 @@
+# TLS ends here in production: compose.production.yaml mounts tls.conf next to this file.
+limit_req_zone $binary_remote_addr zone=signin:10m rate=30r/m;
+upstream api { server ${API_HOST}:8010; keepalive 32; }
+
+server {
+  listen 8080;
+  server_tokens off;
+  root /usr/share/nginx/html;
+  client_max_body_size 21m;
+
+  add_header X-Content-Type-Options nosniff always;
+  add_header X-Frame-Options DENY always;
+  add_header Referrer-Policy no-referrer always;
+  add_header Content-Security-Policy "default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; frame-ancestors 'none'; base-uri 'none'; form-action 'self'" always;
+
+  gzip on;
+  gzip_types text/css application/javascript application/json image/svg+xml;
+
+  proxy_http_version 1.1;
+  proxy_set_header Connection "";
+  proxy_set_header Host $host;
+  proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+  proxy_set_header X-Forwarded-Proto $scheme;
+
+  # Live updates: no buffering, and longer than the four minutes that the API keeps them open.
+  location ~ ^/api/v1/conversations/[^/]+/events$ {
+    proxy_pass http://api;
+    proxy_buffering off;
+    proxy_read_timeout 300s;
+  }
+  location ~ ^/api/v1/(platform/)?auth/(login|register|customer-signup)$ {
+    limit_req zone=signin burst=20 nodelay;
+    limit_req_status 429;
+    proxy_pass http://api;
+  }
+  location /api/ { proxy_pass http://api; }
+  # Reachable only inside the network.
+  location ~ ^/(metrics|ready) { return 404; }
+  location = /health { proxy_pass http://api; }
+
+  location /assets/ { expires 1y; try_files $uri =404; }
+  location / { try_files $uri /index.html; }
+}

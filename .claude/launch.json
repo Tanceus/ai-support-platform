@@ -1,0 +1,6 @@
+{
+  "version": "0.0.1",
+  "configurations": [
+    { "name": "app", "runtimeExecutable": "docker", "runtimeArgs": ["compose", "--profile", "app", "up"], "port": 8088 }
+  ]
+}

@@ -1,0 +1,16 @@
+#cloud-config
+# First start of an Ubuntu 24.04 server with 4 vCPU and 8 GB. It installs Docker and closes every
+# port except SSH and the web. docs/deployment.md has the steps after this.
+package_update: true
+packages: [docker.io, docker-compose-v2, ufw, unattended-upgrades]
+runcmd:
+  - systemctl enable --now docker
+  - ufw allow OpenSSH
+  - ufw allow 80/tcp
+  - ufw allow 443/tcp
+  - ufw --force enable
+  - mkdir -p /opt/support
+write_files:
+  - path: /etc/cron.d/support-backup
+    content: |
+      15 2 * * * root cd /opt/support && bash deploy/backup/backup.sh /var/backups/support && find /var/backups/support -mindepth 1 -maxdepth 1 -mtime +14 -exec rm -rf {} +

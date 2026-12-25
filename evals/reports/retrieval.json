@@ -1,0 +1,96 @@
+{
+  "questions": 34,
+  "chunks": 23,
+  "stages": {
+    "semantic": {
+      "recall_at_1": 0.794,
+      "recall_at_3": 0.971,
+      "recall_at_6": 1.0,
+      "mrr": 0.882
+    },
+    "keyword": {
+      "recall_at_1": 0.412,
+      "recall_at_3": 0.706,
+      "recall_at_6": 0.765,
+      "mrr": 0.546
+    },
+    "fused": {
+      "recall_at_1": 0.647,
+      "recall_at_3": 0.971,
+      "recall_at_6": 0.971,
+      "mrr": 0.789
+    },
+    "reranked": {
+      "recall_at_1": 0.706,
+      "recall_at_3": 0.941,
+      "recall_at_6": 1.0,
+      "mrr": 0.828
+    }
+  },
+  "threshold_sweep": [
+    {
+      "threshold": 0.0001,
+      "answerable_kept_tuning": 0.88,
+      "answerable_kept_check": 0.88,
+      "unanswerable_passed_tuning": 0.2,
+      "unanswerable_passed_check": 0.2
+    },
+    {
+      "threshold": 0.0003,
+      "answerable_kept_tuning": 0.88,
+      "answerable_kept_check": 0.88,
+      "unanswerable_passed_tuning": 0.2,
+      "unanswerable_passed_check": 0.2
+    },
+    {
+      "threshold": 0.001,
+      "answerable_kept_tuning": 0.88,
+      "answerable_kept_check": 0.88,
+      "unanswerable_passed_tuning": 0.1,
+      "unanswerable_passed_check": 0
+    },
+    {
+      "threshold": 0.003,
+      "answerable_kept_tuning": 0.71,
+      "answerable_kept_check": 0.88,
+      "unanswerable_passed_tuning": 0,
+      "unanswerable_passed_check": 0
+    },
+    {
+      "threshold": 0.01,
+      "answerable_kept_tuning": 0.65,
+      "answerable_kept_check": 0.65,
+      "unanswerable_passed_tuning": 0,
+      "unanswerable_passed_check": 0
+    },
+    {
+      "threshold": 0.03,
+      "answerable_kept_tuning": 0.59,
+      "answerable_kept_check": 0.59,
+      "unanswerable_passed_tuning": 0,
+      "unanswerable_passed_check": 0
+    },
+    {
+      "threshold": 0.1,
+      "answerable_kept_tuning": 0.53,
+      "answerable_kept_check": 0.35,
+      "unanswerable_passed_tuning": 0,
+      "unanswerable_passed_check": 0
+    },
+    {
+      "threshold": 0.3,
+      "answerable_kept_tuning": 0.47,
+      "answerable_kept_check": 0.29,
+      "unanswerable_passed_tuning": 0,
+      "unanswerable_passed_check": 0
+    }
+  ],
+  "rule_in_use": {
+    "rerank_at_least": 0.001,
+    "or_similarity_at_least": 0.66,
+    "answerable_kept": 0.882,
+    "unanswerable_passed": 0.05
+  },
+  "search_p50_ms": 363,
+  "search_p95_ms": 649
+}

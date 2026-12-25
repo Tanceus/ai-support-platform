@@ -1,0 +1,20 @@
+# One server with TLS. Use together with the main file:
+#   docker compose -f compose.yaml -f compose.production.yaml --profile app up -d --wait
+# Put fullchain.pem and privkey.pem in deploy/certs. Secrets come from .env.
+services:
+  web:
+    ports: !override ["80:8080", "443:8443"]
+    volumes:
+      - ./deploy/certs:/etc/nginx/certs:ro
+      - ./deploy/nginx/production.sh:/docker-entrypoint.d/30-tls.sh:ro
+  api:
+    environment: { APP_ENVIRONMENT: production }
+  worker:
+    environment: { APP_ENVIRONMENT: production }
+  migrate:
+    environment: { APP_ENVIRONMENT: production }
+  # The data services are reachable only inside the network.
+  postgres: { ports: !override [] , restart: unless-stopped }
+  redis: { ports: !override [], restart: unless-stopped }
+  storage: { ports: !override [], restart: unless-stopped }
+  simulator: { ports: !override [], restart: unless-stopped }

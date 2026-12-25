@@ -1,0 +1,60 @@
+{
+  "total_chunks": 50000,
+  "queries": 40,
+  "results": [
+    {
+      "tenant_chunks": 40000,
+      "method": "exact scan",
+      "used_index": false,
+      "recall_at_40": 1.0,
+      "rows_returned": 40,
+      "p50_ms": 341.5,
+      "p95_ms": 635.5
+    },
+    {
+      "tenant_chunks": 40000,
+      "method": "index, no iterative scan",
+      "used_index": true,
+      "recall_at_40": 0.999,
+      "rows_returned": 40,
+      "p50_ms": 15.4,
+      "p95_ms": 22.2
+    },
+    {
+      "tenant_chunks": 40000,
+      "method": "index, iterative scan",
+      "used_index": true,
+      "recall_at_40": 0.999,
+      "rows_returned": 40,
+      "p50_ms": 8.4,
+      "p95_ms": 13.0
+    },
+    {
+      "tenant_chunks": 500,
+      "method": "exact scan",
+      "used_index": false,
+      "recall_at_40": 1.0,
+      "rows_returned": 40,
+      "p50_ms": 12.7,
+      "p95_ms": 19.9
+    },
+    {
+      "tenant_chunks": 500,
+      "method": "index, no iterative scan",
+      "used_index": true,
+      "recall_at_40": 0.023,
+      "rows_returned": 0.9,
+      "p50_ms": 9.4,
+      "p95_ms": 17.4
+    },
+    {
+      "tenant_chunks": 500,
+      "method": "index, iterative scan",
+      "used_index": true,
+      "recall_at_40": 0.687,
+      "rows_returned": 40,
+      "p50_ms": 96.0,
+      "p95_ms": 154.2
+    }
+  ]
+}

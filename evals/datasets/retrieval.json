@@ -1,0 +1,233 @@
+{
+ "note": "Questions worded differently from the documents. Each lists the section(s) that answer it. Even-numbered cases (0, 2, ...) tune the threshold; odd ones check it.",
+ "cases": [
+  [
+   "How long until my parcel gets here with normal shipping?",
+   [
+    "Shipping policy > Delivery times"
+   ]
+  ],
+  [
+   "Do you deliver to Toronto?",
+   [
+    "Shipping policy > Delivery times"
+   ]
+  ],
+  [
+   "Can you send it to a post office box?",
+   [
+    "Shipping policy > Delivery times"
+   ]
+  ],
+  [
+   "If I order at noon, when does it leave?",
+   [
+    "Shipping policy > Delivery times"
+   ]
+  ],
+  [
+   "My package never turned up, what happens now?",
+   [
+    "Shipping policy > Late deliveries"
+   ]
+  ],
+  [
+   "At what point do you treat a parcel as overdue?",
+   [
+    "Shipping policy > Late deliveries"
+   ]
+  ],
+  [
+   "The courier lost my box. Do I get my money back?",
+   [
+    "Shipping policy > Late deliveries",
+    "Refund policy > What we refund"
+   ]
+  ],
+  [
+   "My tracking page shows nothing yet",
+   [
+    "Shipping policy > Tracking"
+   ]
+  ],
+  [
+   "I typed the wrong street, can I fix it?",
+   [
+    "Shipping policy > Changing the delivery address"
+   ]
+  ],
+  [
+   "What does postage cost to Canada?",
+   [
+    "Shipping rates"
+   ]
+  ],
+  [
+   "How much is fast shipping?",
+   [
+    "Shipping rates"
+   ]
+  ],
+  [
+   "Is shipping free for big orders?",
+   [
+    "Shipping rates"
+   ]
+  ],
+  [
+   "What do you charge to ship to Hawaii?",
+   [
+    "Shipping rates"
+   ]
+  ],
+  [
+   "How many days do I have to send something back?",
+   [
+    "Returns policy > Return window"
+   ]
+  ],
+  [
+   "Can I send back a helmet I bought?",
+   [
+    "Returns policy > Items we cannot accept"
+   ]
+  ],
+  [
+   "Are clearance items returnable?",
+   [
+    "Returns policy > Items we cannot accept"
+   ]
+  ],
+  [
+   "Who pays for the return label?",
+   [
+    "Returns policy > How to return an item"
+   ]
+  ],
+  [
+   "These boots are too small, can I swap them?",
+   [
+    "Returns policy > Exchanges"
+   ]
+  ],
+  [
+   "I bought a Christmas gift in November, until when can it go back?",
+   [
+    "Returns policy > Holiday returns"
+   ]
+  ],
+  [
+   "When will the money be back on my card?",
+   [
+    "Refund policy > When you receive your money"
+   ]
+  ],
+  [
+   "Does someone check refund requests?",
+   [
+    "Refund policy > Refund review"
+   ]
+  ],
+  [
+   "My stove arrived broken, what should I do?",
+   [
+    "Refund policy > Damaged items"
+   ]
+  ],
+  [
+   "Do I get postage back for a faulty product?",
+   [
+    "Refund policy > What we refund"
+   ]
+  ],
+  [
+   "I cancelled before you shipped it. What do I get?",
+   [
+    "Refund policy > What we refund"
+   ]
+  ],
+  [
+   "What does the Summit Club cost?",
+   [
+    "Summit Club membership > Price and benefits"
+   ]
+  ],
+  [
+   "What do members get?",
+   [
+    "Summit Club membership > Price and benefits"
+   ]
+  ],
+  [
+   "Will my membership charge me again next year?",
+   [
+    "Summit Club membership > Renewal"
+   ]
+  ],
+  [
+   "I joined last week and want out. Can I get the fee back?",
+   [
+    "Summit Club membership > Cancellation"
+   ]
+  ],
+  [
+   "My tent pole snapped after one year. Is that covered?",
+   [
+    "Product warranty > Product warranty",
+    "Product warranty > Making a claim"
+   ]
+  ],
+  [
+   "Is normal wear covered by the guarantee?",
+   [
+    "Product warranty > Product warranty"
+   ]
+  ],
+  [
+   "What do you need for a warranty claim?",
+   [
+    "Product warranty > Making a claim"
+   ]
+  ],
+  [
+   "How do I wash a rain jacket?",
+   [
+    "Product care guide > jackets"
+   ]
+  ],
+  [
+   "Can my down bag go in the dryer?",
+   [
+    "Product care guide > sleeping bags"
+   ]
+  ],
+  [
+   "Can I dry my boots by the campfire?",
+   [
+    "Product care guide > leather boots"
+   ]
+  ]
+ ],
+ "unanswerable": [
+  "Do you price-match other shops?",
+  "Do you have a store in Chicago?",
+  "Can I pay with cryptocurrency?",
+  "Do you offer student discounts?",
+  "Can I buy a gift card?",
+  "Which tent is best for winter camping?",
+  "What are your phone support hours?",
+  "Do you rent skis?",
+  "Are your jackets made from recycled material?",
+  "Do you ship to Germany?",
+  "Can I collect my order in person?",
+  "Who is the CEO of your company?",
+  "Do you have a loyalty points programme?",
+  "How heavy is the Alpine 65 backpack?",
+  "Can I pay in instalments?",
+  "Are you hiring at the moment?",
+  "Do you sell to wholesalers?",
+  "Can you engrave my name on a flask?",
+  "What is the weather in Denver tomorrow?",
+  "How do I reset my website password?"
+ ]
+}

@@ -1,0 +1,164 @@
+name: support-platform
+
+# docker compose up -d --wait                       databases only, to develop on this machine
+# docker compose --profile app up -d --build        everything, at http://localhost:8088
+# docker compose --profile app --profile monitoring up -d
+# Host ports are bound to localhost only.
+
+x-settings: &settings
+  APP_ENVIRONMENT: ${APP_ENVIRONMENT:-development}
+  APP_DB_HOST: postgres
+  APP_DB_PORT: "5432"
+  APP_DB_OWNER_PASSWORD: "" # only the migration step knows it
+  APP_DB_APP_PASSWORD: ${APP_DB_APP_PASSWORD:-dev-app}
+  APP_DB_WORKER_PASSWORD: ${APP_DB_WORKER_PASSWORD:-dev-worker}
+  APP_DB_PLATFORM_PASSWORD: ${APP_DB_PLATFORM_PASSWORD:-dev-platform}
+  APP_REDIS_URL: redis://redis:6379/0
+  APP_S3_ENDPOINT: ${APP_S3_ENDPOINT:-http://storage:8333}
+  APP_S3_BUCKET: ${APP_S3_BUCKET:-documents}
+  APP_S3_REGION: ${APP_S3_REGION:-us-east-1}
+  APP_S3_ACCESS_KEY: ${APP_S3_ACCESS_KEY:-dev-access-key}
+  APP_S3_SECRET_KEY: ${APP_S3_SECRET_KEY:-dev-secret-key}
+  APP_ENTERPRISE_URL: ${APP_ENTERPRISE_URL:-http://simulator:58400}
+  APP_ENTERPRISE_API_KEY: ${APP_ENTERPRISE_API_KEY:-dev-simulator-key}
+  APP_JWT_KEYS: ${APP_JWT_KEYS:-dev:development-only-secret-not-for-production}
+  APP_ALLOWED_ORIGINS: ${APP_ALLOWED_ORIGINS:-["http://localhost:8088"]}
+  APP_LLM_PROVIDER: ${APP_LLM_PROVIDER:-mock}
+  ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:-}
+
+x-backend: &backend
+  build: { context: ., dockerfile: deploy/backend.Dockerfile }
+  image: support-platform-backend
+  environment: *settings
+  read_only: true
+  tmpfs: [/tmp]
+  cap_drop: [ALL]
+  security_opt: ["no-new-privileges:true"]
+
+services:
+  postgres:
+    image: pgvector/pgvector:pg18
+    shm_size: 512mb # building the vector index in parallel needs shared memory
+    environment:
+      POSTGRES_DB: support
+      POSTGRES_PASSWORD: ${APP_DB_OWNER_PASSWORD:-dev-owner}
+    ports: ["127.0.0.1:55432:5432"]
+    volumes: ["pgdata:/var/lib/postgresql"]
+    healthcheck:
+      test: ["CMD", "pg_isready", "-U", "postgres", "-d", "support", "-h", "127.0.0.1"]
+      interval: 3s
+      retries: 20
+    mem_limit: 768m
+
+  redis:
+    image: redis:7-alpine
+    command: ["redis-server", "--save", "", "--appendonly", "no", "--maxmemory", "128mb", "--maxmemory-policy", "allkeys-lru"]
+    ports: ["127.0.0.1:56379:6379"]
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 3s
+      retries: 20
+    mem_limit: 192m
+
+  storage:
+    image: chrislusf/seaweedfs:4.59
+    command: ["server", "-dir=/data", "-s3", "-s3.port=8333", "-s3.config=/etc/s3.json", "-volume.max=40", "-master.volumeSizeLimitMB=256", "-ip.bind=0.0.0.0"]
+    ports: ["127.0.0.1:58333:8333"]
+    volumes:
+      - storage:/data
+      - ./deploy/s3.json:/etc/s3.json:ro
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:8333/healthz"]
+      interval: 5s
+      retries: 20
+      start_period: 10s
+    mem_limit: 512m
+
+
+  # Creates the tables and database roles, then exits.
+  migrate:
+    <<: *backend
+    profiles: [app]
+    environment:
+      <<: *settings
+      APP_DB_OWNER_PASSWORD: ${APP_DB_OWNER_PASSWORD:-dev-owner}
+    command: ["sh", "-c", "alembic upgrade head && python -m app.cli provision"]
+    depends_on: { postgres: { condition: service_healthy } }
+
+  # Stands in for the CRM, order and ticket systems. Not part of production.
+  simulator:
+    <<: *backend
+    profiles: [app]
+    environment: { SIM_API_KEY: "${APP_ENTERPRISE_API_KEY:-dev-simulator-key}" }
+    command: ["uvicorn", "simulator.main:app", "--host", "0.0.0.0", "--port", "58400", "--no-access-log"]
+    ports: ["127.0.0.1:58400:58400"]
+    healthcheck: { test: ["CMD", "python", "-c", "import socket; socket.create_connection(('127.0.0.1', 58400), 2)"], interval: 5s, retries: 20 }
+    mem_limit: 192m
+
+  api:
+    <<: *backend
+    profiles: [app]
+    restart: unless-stopped
+    healthcheck: { test: ["CMD", "python", "-c", "import urllib.request as u; u.urlopen('http://127.0.0.1:8010/ready', timeout=3)"], interval: 5s, retries: 30 }
+    depends_on:
+      migrate: { condition: service_completed_successfully }
+      redis: { condition: service_healthy }
+      storage: { condition: service_healthy }
+      simulator: { condition: service_healthy }
+    mem_limit: 1g
+
+  worker:
+    <<: *backend
+    profiles: [app]
+    command: ["python", "-m", "app.worker.main"]
+    restart: unless-stopped
+    # Long enough to finish the turns that are running.
+    stop_grace_period: 70s
+    # The metrics port opens when the search models are loaded.
+    healthcheck: { test: ["CMD", "python", "-c", "import socket; socket.create_connection(('127.0.0.1', 9101), 2)"], interval: 5s, retries: 30 }
+    depends_on: { api: { condition: service_healthy } }
+    mem_limit: 1200m
+
+  web:
+    build: { context: ., dockerfile: deploy/web.Dockerfile }
+    image: support-platform-web
+    profiles: [app]
+    environment: { API_HOST: api }
+    ports: ["127.0.0.1:8088:8080"]
+    depends_on: { api: { condition: service_healthy } }
+    restart: unless-stopped
+    mem_limit: 64m
+
+  # docker compose run --rm seed
+  seed:
+    <<: *backend
+    profiles: [seed]
+    restart: "no"
+    command: ["python", "-m", "app.seed"]
+    mem_limit: 1200m
+
+  prometheus:
+    image: prom/prometheus:v3.8.0
+    profiles: [monitoring]
+    command: ["--config.file=/etc/prometheus/prometheus.yml", "--storage.tsdb.retention.time=15d"]
+    volumes: ["./deploy/prometheus:/etc/prometheus:ro", "prometheus:/prometheus"]
+    ports: ["127.0.0.1:9190:9090"]
+    mem_limit: 256m
+
+  grafana:
+    image: grafana/grafana:12.3.0
+    profiles: [monitoring]
+    environment:
+      GF_SECURITY_ADMIN_PASSWORD: ${GRAFANA_PASSWORD:-dev-grafana}
+      GF_ANALYTICS_REPORTING_ENABLED: "false"
+      GF_ANALYTICS_CHECK_FOR_UPDATES: "false"
+    volumes:
+      - ./deploy/grafana/provisioning:/etc/grafana/provisioning:ro
+      - ./deploy/grafana/dashboards:/var/lib/grafana/dashboards:ro
+    ports: ["127.0.0.1:3100:3000"]
+    mem_limit: 384m
+
+volumes:
+  pgdata:
+  storage:
+  prometheus:
