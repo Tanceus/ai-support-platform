@@ -8,7 +8,7 @@ Updated 2026-12-25. **Complete for a local demo and a technical review. Not depl
 |---|---|
 | 0 to 6 Design, foundation, knowledge, AI, integrations, handover, analytics | Complete, with the gaps listed below |
 | 7 Security and reliability | Complete. Two speed targets and one coverage target missed. |
-| 8 Deployment | Complete locally. Cloud deployment and CI wait for accounts. |
+| 8 Deployment | Complete locally, and CI passes on GitHub. Cloud deployment waits for an account. |
 
 ## Results
 
@@ -35,7 +35,6 @@ Updated 2026-12-25. **Complete for a local demo and a technical review. Not depl
 |---|---|
 | Evaluation with a real model | Needs an Anthropic API key and a budget |
 | Cloud deployment | Needs an account, a domain and a budget. The [guide](deployment.md) and server configuration are written but untested. |
-| CI run | Needs a GitHub repository. The workflow is written but has never run. |
 | Automatic browser tests | The screens were checked by hand |
 
 ## Simulated by design

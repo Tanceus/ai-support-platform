@@ -17,6 +17,8 @@ The failures `escalation-04` and `escalation-05` showed a real defect: some ways
 
 Most other failures come from the stand-in model: it reads "my parcel" as a question about an order, quotes the nearest sentence, finds no sentence with the same words, or misses that "warranty" and "guarantee" disagree (`contradictory-08` and `-09`).
 
+One development case (`tool_execution-11`) had a wrong expected result, an unmasked email address. It was corrected after this run and passes now.
+
 ## Results on held-out cases
 
 | Measure | Result | Cases |

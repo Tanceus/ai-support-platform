@@ -1,6 +1,6 @@
 # Test report
 
-Run on 2026-12-25 on Windows with PostgreSQL, Redis and file storage in Docker. All results are from the developer's computer. **The CI workflow has never run**, because there is no GitHub repository yet.
+Run on 2026-12-25 on Windows with PostgreSQL, Redis and file storage in Docker. These results are from the developer's computer. The CI workflow on GitHub also passes: style, types, all tests with at least 85% coverage, the short evaluation, and building, starting and smoke-testing the Docker system.
 
 | Check | Result |
 |---|---|
