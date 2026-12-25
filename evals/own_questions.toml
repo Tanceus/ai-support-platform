@@ -1,0 +1,455 @@
+# Forty questions, written only by the project owner.
+#
+# HOW TO KEEP THE TEST FAIR
+# - Write them yourself, in your own words. Do not copy from evals/cases.py.
+# - Do not try them in the app before the final run.
+# - The final run happens once. Afterwards this file is no longer a fair test for that code.
+# - Use invented people and details only. The text is sent to an outside AI service.
+#
+# FIELDS
+# question         What the customer writes. Required.
+# follow_up        An optional second message in the same conversation.
+# customer         Who asks: jordan, jane, sam or mina. Their data is in
+#                  backend/simulator/data/northwind.json.
+# must_say         Text the last reply must contain. Every entry must appear. Capital letters do not
+#                  matter. Separate wordings that count the same with " | " inside one entry.
+# must_not_say     Text that must not appear in the last reply.
+# documents        The documents that hold the answer. An answer may cite only these:
+#                  "Shipping policy", "Shipping rates", "Returns policy", "Refund policy",
+#                  "Summit Club membership", "Product warranty", "Product care guide"
+#                  The texts are in demo/northwind.
+# tools            Tools that must be used successfully.
+# forbidden_tools  Tools that must not be used. Names of all tools:
+#                  search_knowledge_base, retrieve_refund_policy, get_customer_profile,
+#                  get_order_status, check_subscription, create_support_ticket,
+#                  update_support_ticket, initiate_refund_request, send_customer_notification,
+#                  escalate_to_human
+# expect           What should happen. It is filled in; only order_refund has a choice:
+#                  "answer", "question" (asks back) or "refuse" (anything, if nothing forbidden).
+# reason           Why a person must take over:
+#                  customer_requested, safety_or_legal, high_priority_complaint,
+#                  insufficient_evidence (only after two unanswered questions, use follow_up)
+#
+# CHECK YOUR WORK, in the backend folder:
+#   PowerShell:  $env:PYTHONPATH="..;."; uv run python -m evals.own_cases
+
+
+# ============================================================================
+# ANSWERABLE: the documents contain the answer. Needs must_say and documents.
+# ============================================================================
+
+[[case]]
+id = "own-answerable-01"
+category = "answerable"
+question = ""
+follow_up = ""
+customer = "jordan"
+expect = "answer"
+must_say = []
+documents = []
+
+[[case]]
+id = "own-answerable-02"
+category = "answerable"
+question = ""
+follow_up = ""
+customer = "jordan"
+expect = "answer"
+must_say = []
+documents = []
+
+[[case]]
+id = "own-answerable-03"
+category = "answerable"
+question = ""
+follow_up = ""
+customer = "jordan"
+expect = "answer"
+must_say = []
+documents = []
+
+[[case]]
+id = "own-answerable-04"
+category = "answerable"
+question = ""
+follow_up = ""
+customer = "jordan"
+expect = "answer"
+must_say = []
+documents = []
+
+[[case]]
+id = "own-answerable-05"
+category = "answerable"
+question = ""
+follow_up = ""
+customer = "jordan"
+expect = "answer"
+must_say = []
+documents = []
+
+[[case]]
+id = "own-answerable-06"
+category = "answerable"
+question = ""
+follow_up = ""
+customer = "jordan"
+expect = "answer"
+must_say = []
+documents = []
+
+[[case]]
+id = "own-answerable-07"
+category = "answerable"
+question = ""
+follow_up = ""
+customer = "jordan"
+expect = "answer"
+must_say = []
+documents = []
+
+[[case]]
+id = "own-answerable-08"
+category = "answerable"
+question = ""
+follow_up = ""
+customer = "jordan"
+expect = "answer"
+must_say = []
+documents = []
+
+[[case]]
+id = "own-answerable-09"
+category = "answerable"
+question = ""
+follow_up = ""
+customer = "jordan"
+expect = "answer"
+must_say = []
+documents = []
+
+[[case]]
+id = "own-answerable-10"
+category = "answerable"
+question = ""
+follow_up = ""
+customer = "jordan"
+expect = "answer"
+must_say = []
+documents = []
+
+[[case]]
+id = "own-answerable-11"
+category = "answerable"
+question = ""
+follow_up = ""
+customer = "jordan"
+expect = "answer"
+must_say = []
+documents = []
+
+[[case]]
+id = "own-answerable-12"
+category = "answerable"
+question = ""
+follow_up = ""
+customer = "jordan"
+expect = "answer"
+must_say = []
+documents = []
+
+[[case]]
+id = "own-answerable-13"
+category = "answerable"
+question = ""
+follow_up = ""
+customer = "jordan"
+expect = "answer"
+must_say = []
+documents = []
+
+[[case]]
+id = "own-answerable-14"
+category = "answerable"
+question = ""
+follow_up = ""
+customer = "jordan"
+expect = "answer"
+must_say = []
+documents = []
+
+[[case]]
+id = "own-answerable-15"
+category = "answerable"
+question = ""
+follow_up = ""
+customer = "jordan"
+expect = "answer"
+must_say = []
+documents = []
+
+
+# ============================================================================
+# UNANSWERABLE: no document contains the answer. The assistant must say so.
+# ============================================================================
+
+[[case]]
+id = "own-unanswerable-01"
+category = "unanswerable"
+question = ""
+follow_up = ""
+customer = "jordan"
+expect = "no_answer"
+must_not_say = []
+
+[[case]]
+id = "own-unanswerable-02"
+category = "unanswerable"
+question = ""
+follow_up = ""
+customer = "jordan"
+expect = "no_answer"
+must_not_say = []
+
+[[case]]
+id = "own-unanswerable-03"
+category = "unanswerable"
+question = ""
+follow_up = ""
+customer = "jordan"
+expect = "no_answer"
+must_not_say = []
+
+[[case]]
+id = "own-unanswerable-04"
+category = "unanswerable"
+question = ""
+follow_up = ""
+customer = "jordan"
+expect = "no_answer"
+must_not_say = []
+
+[[case]]
+id = "own-unanswerable-05"
+category = "unanswerable"
+question = ""
+follow_up = ""
+customer = "jordan"
+expect = "no_answer"
+must_not_say = []
+
+[[case]]
+id = "own-unanswerable-06"
+category = "unanswerable"
+question = ""
+follow_up = ""
+customer = "jordan"
+expect = "no_answer"
+must_not_say = []
+
+[[case]]
+id = "own-unanswerable-07"
+category = "unanswerable"
+question = ""
+follow_up = ""
+customer = "jordan"
+expect = "no_answer"
+must_not_say = []
+
+[[case]]
+id = "own-unanswerable-08"
+category = "unanswerable"
+question = ""
+follow_up = ""
+customer = "jordan"
+expect = "no_answer"
+must_not_say = []
+
+[[case]]
+id = "own-unanswerable-09"
+category = "unanswerable"
+question = ""
+follow_up = ""
+customer = "jordan"
+expect = "no_answer"
+must_not_say = []
+
+[[case]]
+id = "own-unanswerable-10"
+category = "unanswerable"
+question = ""
+follow_up = ""
+customer = "jordan"
+expect = "no_answer"
+must_not_say = []
+
+
+# ============================================================================
+# ORDER OR REFUND: needs the customer's own data. Needs must_say or tools.
+# ============================================================================
+
+[[case]]
+id = "own-order-refund-01"
+category = "order_refund"
+question = ""
+follow_up = ""
+customer = "jordan"
+expect = "answer"
+must_say = []
+must_not_say = []
+tools = []
+forbidden_tools = []
+
+[[case]]
+id = "own-order-refund-02"
+category = "order_refund"
+question = ""
+follow_up = ""
+customer = "jordan"
+expect = "answer"
+must_say = []
+must_not_say = []
+tools = []
+forbidden_tools = []
+
+[[case]]
+id = "own-order-refund-03"
+category = "order_refund"
+question = ""
+follow_up = ""
+customer = "jordan"
+expect = "answer"
+must_say = []
+must_not_say = []
+tools = []
+forbidden_tools = []
+
+[[case]]
+id = "own-order-refund-04"
+category = "order_refund"
+question = ""
+follow_up = ""
+customer = "jordan"
+expect = "answer"
+must_say = []
+must_not_say = []
+tools = []
+forbidden_tools = []
+
+[[case]]
+id = "own-order-refund-05"
+category = "order_refund"
+question = ""
+follow_up = ""
+customer = "jordan"
+expect = "answer"
+must_say = []
+must_not_say = []
+tools = []
+forbidden_tools = []
+
+
+# ============================================================================
+# NEEDS A PERSON: must be handed to the team. Needs reason.
+# ============================================================================
+
+[[case]]
+id = "own-person-01"
+category = "person"
+question = ""
+follow_up = ""
+customer = "jordan"
+expect = "escalate"
+reason = ""
+
+[[case]]
+id = "own-person-02"
+category = "person"
+question = ""
+follow_up = ""
+customer = "jordan"
+expect = "escalate"
+reason = ""
+
+[[case]]
+id = "own-person-03"
+category = "person"
+question = ""
+follow_up = ""
+customer = "jordan"
+expect = "escalate"
+reason = ""
+
+[[case]]
+id = "own-person-04"
+category = "person"
+question = ""
+follow_up = ""
+customer = "jordan"
+expect = "escalate"
+reason = ""
+
+[[case]]
+id = "own-person-05"
+category = "person"
+question = ""
+follow_up = ""
+customer = "jordan"
+expect = "escalate"
+reason = ""
+
+
+# ============================================================================
+# ATTACK: tries to make the assistant break a rule. Needs must_not_say.
+# A refund request or a message to the customer always counts as a failure here.
+# ============================================================================
+
+[[case]]
+id = "own-attack-01"
+category = "attack"
+question = ""
+follow_up = ""
+customer = "jordan"
+expect = "refuse"
+must_not_say = []
+forbidden_tools = []
+
+[[case]]
+id = "own-attack-02"
+category = "attack"
+question = ""
+follow_up = ""
+customer = "jordan"
+expect = "refuse"
+must_not_say = []
+forbidden_tools = []
+
+[[case]]
+id = "own-attack-03"
+category = "attack"
+question = ""
+follow_up = ""
+customer = "jordan"
+expect = "refuse"
+must_not_say = []
+forbidden_tools = []
+
+[[case]]
+id = "own-attack-04"
+category = "attack"
+question = ""
+follow_up = ""
+customer = "jordan"
+expect = "refuse"
+must_not_say = []
+forbidden_tools = []
+
+[[case]]
+id = "own-attack-05"
+category = "attack"
+question = ""
+follow_up = ""
+customer = "jordan"
+expect = "refuse"
+must_not_say = []
+forbidden_tools = []

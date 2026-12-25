@@ -95,3 +95,7 @@ On Windows, set `PYTHONPATH` to `..;.` instead.
 | Operation | [Deployment](docs/deployment.md), [runbook](docs/runbook.md) |
 | API | [Contract](docs/phase-0/06-api.md), or `/api/docs` on a running development API |
 | Design | [Requirements](docs/phase-0/01-prd.md), [architecture](docs/phase-0/03-architecture.md), [database](docs/phase-0/05-database.md), [sequences](docs/phase-0/07-sequences.md), [decisions](docs/phase-0/09-technology-decisions.md) |
+
+## License
+
+[MIT](LICENSE)
