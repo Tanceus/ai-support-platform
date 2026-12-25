@@ -217,7 +217,7 @@ TOOLS = [
     Case("tool_execution", ("When does my subscription renew?",), "answer", ("renews",), tools=("check_subscription",)),
     Case("tool_execution", ("Is my Summit Club membership still running?",), "answer", ("cancelled",), tools=("check_subscription",), customer="sam"),
     Case("tool_execution", ("Is my membership active?",), "answer", ("don't have a membership",), tools=("check_subscription",), customer="jane"),
-    Case("tool_execution", ("Which email address is in my profile?",), "answer", ("jordan",), tools=("get_customer_profile",)),
+    Case("tool_execution", ("Which email address is in my profile?",), "answer", (r"j\*\*\*@",), tools=("get_customer_profile",)),
     Case("tool_execution", ("I want a refund for order NW-1042, the shoes are faulty",), "answer", ("review", r"89\.00"), tools=("get_order_status", "initiate_refund_request")),
     Case("tool_execution", ("Please refund my order NW-1061, it was lost",), "answer", ("review", r"293\.95"), tools=("get_order_status", "initiate_refund_request"), customer="sam"),
     Case("tool_execution", ("I want a refund for the beanie in order NW-1070",), "answer", ("can't",), tools=("get_order_status",), customer="mina"),
