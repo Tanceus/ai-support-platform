@@ -1,6 +1,6 @@
 # Project status
 
-Updated 2026-12-25. **Complete for a local demo and a technical review. Not deployed. Not ready for production.** Only a rule-based stand-in has played the AI; no real model has been tested.
+Updated 2026-12-27. **Complete for a local demo and a technical review. Not deployed. Not ready for production.** A real model has answered 40 test questions, once. All other tests use a rule-based stand-in.
 
 ## Phases
 
@@ -15,7 +15,8 @@ Updated 2026-12-25. **Complete for a local demo and a technical review. Not depl
 | Area | Result | Report |
 |---|---|---|
 | Tests | 139 backend and 13 frontend tests pass, 87% backend coverage | [Tests](test-report.md) |
-| Evaluation | 72 of 90 held-out cases, with the stand-in | [Evaluation](../evals/reports/rag.md) |
+| Evaluation with the stand-in | 72 of 90 held-out cases | [Evaluation](../evals/reports/rag.md) |
+| Evaluation with a real model | 38 of 40 other questions by automatic checks, `gemini-3.5-flash-lite`, one run. Not read by the owner yet. 2 of 5 cases for a person were not handed over | [Evaluation](../evals/reports/own.md) |
 | Load | 100 customers at once, no failed request | [Performance](performance-report.md) |
 | Security | 27 threats: 24 tested (2 of them only with the stand-in), 2 partial, 1 only reviewed | [Security](security-report.md) |
 | Backup | Restored and compared in 12 s | [Runbook](runbook.md) |
@@ -33,7 +34,7 @@ Updated 2026-12-25. **Complete for a local demo and a technical review. Not depl
 
 | What | Why |
 |---|---|
-| Evaluation with a real model | Needs an Anthropic API key and a budget |
+| Evaluation with Claude, the default model for real use | Needs an Anthropic API key and a budget |
 | Cloud deployment | Needs an account, a domain and a budget. The [guide](deployment.md) and server configuration are written but untested. |
 | Automatic browser tests | The screens were checked by hand |
 
@@ -57,7 +58,7 @@ CRM, orders, tickets, refunds and all email. No real integration exists. Without
 
 ## Roadmap
 
-1. Evaluate a real model on new questions written by someone else.
+1. Hand over reports of dangerous products and formal complaints. Then evaluate again on new questions written by people.
 2. Add single sign-on, multi-factor sign-in and a malware scan. Commission an independent penetration test.
 3. Connect the first real ticket or order system, and email.
 4. Measure on a dedicated server, then decide on faster ranking and a second API process.

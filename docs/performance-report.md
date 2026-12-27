@@ -2,7 +2,7 @@
 
 Measured on 2026-12-25 on one Windows computer with 16 logical processors. The load generator, databases, application and unrelated programs shared it, and memory was short. Treat the numbers as a rough indication, not as capacity.
 
-The model was the stand-in with 1 second added per call. **Real model speed and cost were not measured.**
+The model was the stand-in with 1 second added per call. A real model was measured only for speed, one question at a time, on 2026-12-27 (NFR-3 below). Its cost was not measured.
 
 ## Against the targets
 
@@ -10,7 +10,7 @@ The model was the stand-in with 1 second added per call. **Real model speed and 
 |---|---|---|
 | NFR-1 Staff pages: 95% under 0.2 s at 50 requests per second | 0.99 s (median 0.035 s); 0.31 s in the run before | **No** |
 | NFR-2 Search: 95% under 0.5 s with 50,000 passages | 0.65 s, measured with only 23 passages | **No** |
-| NFR-3 Reply: 95% under 12 s | 5.8 s (median 4.1 s), with the stand-in | Not proven for a real model |
+| NFR-3 Reply: 95% under 12 s | 18.9 s (median 8.5 s) with `gemini-3.5-flash-lite` on the free tier, 40 questions one after another, retries included. 5.8 s (median 4.1 s) with the stand-in | **No** |
 | NFR-4 100 customers chatting at the same time | No failed request and no missing reply | Yes |
 
 ## Load test
