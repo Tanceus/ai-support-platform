@@ -8,9 +8,12 @@ validates and checks that reply exactly like any other.
 
 import asyncio
 import json
+import random
 import re
 import time
-from dataclasses import dataclass
+from collections import deque
+from collections.abc import Callable
+from dataclasses import dataclass, field
 from typing import Any
 
 import httpx
@@ -31,7 +34,8 @@ from app.adapters.llm.base import (
 REPLY = "send_reply"
 MAX_OUTPUT_TOKENS = 2000
 DAY_IS_USED_UP_S = 3600.0
-RATE_LIMIT_TRIES = 3
+MINUTE_S = 61.0  # a second more than a minute, because the clocks differ
+TRIES = 3
 _STOP: dict[str, StopReason] = {
     "stop": "end",
     "tool_calls": "tool_use",
@@ -53,6 +57,17 @@ class Limits:
     requests_left_today: int | None = None
     # time.monotonic() at which it makes sense to try again
     retry_at: float = 0
+    # time.time() of the requests of the last minute
+    recent: deque[float] = field(default_factory=deque)
+
+    def pause(self, per_minute: int) -> float:
+        """Seconds until one more request keeps within the limit."""
+        now = time.time()
+        while self.recent and self.recent[0] <= now - MINUTE_S:
+            self.recent.popleft()
+        if len(self.recent) < per_minute:
+            return 0
+        return self.recent[-per_minute] + MINUTE_S - now
 
 
 def seconds(value: str | None) -> float | None:
@@ -91,6 +106,10 @@ def _wait(header: str | None, error: dict[str, Any]) -> tuple[float, bool]:
     return (max(waits) if waits else 5.0), False
 
 
+async def _short_break(attempt: int) -> None:
+    await asyncio.sleep(2 ** (attempt - 1) + random.random())  # noqa: S311
+
+
 class OpenAICompatibleProvider:
     def __init__(
         self,
@@ -103,13 +122,18 @@ class OpenAICompatibleProvider:
         timeout_s: float,
         max_wait_s: float,
         max_output_tokens: int = MAX_OUTPUT_TOKENS,
+        per_minute: int | None = None,
         transport: httpx.AsyncBaseTransport | None = None,
     ) -> None:
         if not api_key.get_secret_value():
             raise ValueError(f"The API key for {name} is not set.")
         self.name, self._model, self._effort = name, model, effort
         self._max_wait_s, self._max_output_tokens = max_wait_s, max_output_tokens
+        self._per_minute, self._turn = per_minute, asyncio.Lock()
         self.limits = Limits()
+        # The evaluation counts requests here and stops at its own limit.
+        self.before_request: Callable[[], None] = lambda: None
+        self.after_request: Callable[[str], None] = lambda outcome: None
         self._client = httpx.AsyncClient(
             base_url=base_url,
             headers={"Authorization": f"Bearer {api_key.get_secret_value()}"},
@@ -154,15 +178,39 @@ class OpenAICompatibleProvider:
             return Completion("", "invalid_output", self._model)
         return self._completion(body)
 
+    async def _send(self, request: dict[str, Any]) -> httpx.Response:
+        if self._per_minute:
+            async with self._turn:
+                while (wait := self.limits.pause(self._per_minute)) > 0:
+                    self.limits.waited_s += wait
+                    await asyncio.sleep(wait)
+                self.before_request()
+                self.limits.recent.append(time.time())
+        else:
+            self.before_request()
+        self.limits.requests += 1
+        outcome = "no_response"
+        try:
+            r = await self._client.post("/chat/completions", json=request)
+            outcome = str(r.status_code)
+            return r
+        except httpx.HTTPError as exc:
+            outcome = type(exc).__name__
+            raise
+        finally:
+            self.after_request(outcome)
+
     async def _post(self, request: dict[str, Any]) -> dict[str, Any] | None:
         """None if the model's output was invalid. Errors carry a code and never any content."""
-        for attempt in range(1, RATE_LIMIT_TRIES + 1):
-            self.limits.requests += 1
+        for attempt in range(1, TRIES + 1):
             try:
-                r = await self._client.post("/chat/completions", json=request)
+                r = await self._send(request)
             except httpx.TimeoutException:
                 raise LLMError("timeout", True) from None
             except httpx.HTTPError:
+                if attempt < TRIES:
+                    await _short_break(attempt)
+                    continue
                 raise LLMError("unreachable", True) from None
             left = r.headers.get("x-ratelimit-remaining-requests", "")
             if left.isdigit():
@@ -176,7 +224,7 @@ class OpenAICompatibleProvider:
                 if day_is_used_up:
                     self.limits.requests_left_today = 0
                 self.limits.retry_at = time.monotonic() + wait
-                if wait > self._max_wait_s or attempt == RATE_LIMIT_TRIES:
+                if wait > self._max_wait_s or attempt == TRIES:
                     raise LLMError("rate_limited", True)
                 self.limits.waited_s += wait
                 await asyncio.sleep(wait)
@@ -187,6 +235,10 @@ class OpenAICompatibleProvider:
                 raise LLMError("invalid_json", True)
             if _error(body).get("code") in _INVALID:
                 return None
+            if r.status_code >= 498 and attempt < TRIES:
+                # Usually over in seconds. Without this, the whole turn would start again.
+                await _short_break(attempt)
+                continue
             raise LLMError(f"http_{r.status_code}", r.status_code >= 498)
         raise LLMError("rate_limited", True)
 

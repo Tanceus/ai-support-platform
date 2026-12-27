@@ -19,10 +19,13 @@ import os
 import subprocess
 import sys
 import time
+from collections.abc import Callable
 from dataclasses import replace
-from datetime import UTC, datetime
+from datetime import UTC, datetime, timedelta, timezone
 from typing import Any
 
+from app.adapters.llm.base import LLMError, Message
+from app.container import build_llm
 from app.core.config import FREE_PLANS, Settings
 from app.modules.agent.prompts import PROMPT_VERSION
 from evals import own_cases
@@ -44,6 +47,39 @@ PROGRESS = REPORTS / "own-run.jsonl"
 PAUSE_S = 60  # the token limit counts per minute, and one question can use a minute's worth
 LONGEST_WAIT_S = 180
 CALLS_PER_CASE = 12
+REQUESTS = ROOT / "private" / "gemini-requests.jsonl"  # one line per request, never any content
+DEVELOPMENT = REPORTS / "development-gemini.jsonl"
+PER_DAY = 500
+PACIFIC = timezone(timedelta(hours=-8))  # Google resets the daily limit at midnight there
+
+
+def sent_today() -> list[dict[str, Any]]:
+    if not REQUESTS.exists():
+        return []
+    rows = [json.loads(line) for line in REQUESTS.read_text("utf-8").splitlines()]
+    today = datetime.now(PACIFIC).date()
+    return [r for r in rows if datetime.fromtimestamp(r["time"], PACIFIC).date() == today]
+
+
+def count_requests(llm: Any, mode: str, keep_free: int) -> None:
+    """Counts every request, retries included, also across runs. Refuses to go below `keep_free`."""
+    REQUESTS.parent.mkdir(exist_ok=True)
+    before = sent_today()
+    used = len(before)
+    llm.limits.recent.extend(r["time"] for r in before)
+    llm.limits.requests_left_today = PER_DAY - keep_free - used
+
+    def check() -> None:
+        if llm.limits.requests_left_today <= 0:
+            llm.limits.retry_at = time.monotonic() + 3600
+            raise LLMError("rate_limited", True)
+
+    def save(outcome: str) -> None:
+        llm.limits.requests_left_today -= 1
+        with REQUESTS.open("a", encoding="utf-8", newline="\n") as f:
+            f.write(json.dumps({"time": time.time(), "mode": mode, "outcome": outcome}) + "\n")
+
+    llm.before_request, llm.after_request = check, save
 
 
 def load_key(key: str) -> None:
@@ -68,6 +104,10 @@ def sample() -> list[Case]:
     return [*first.values(), tools[1]]
 
 
+class Offline(Exception):
+    """No answer from the network at all. A busy service (503) does answer, and that counts."""
+
+
 async def ask(bench: Bench, case: Case, attempt: int) -> dict[str, Any]:
     """Each question gets its own organization, so earlier refunds and tickets cannot matter."""
     name = f"{case.id}-{attempt}".replace("_", "-")
@@ -76,6 +116,10 @@ async def ask(bench: Bench, case: Case, attempt: int) -> dict[str, Any]:
     waited = llm.limits.waited_s if hasattr(llm, "limits") else 0
     got = await bench.run(replace(case, organization=name))
     result = {**grade(case, got), "says": case.says, "trace": got["trace"]}
+    if result["reason"] == "repeated_failure" and any(
+        s["outcome"] == "unreachable" for s in got["trace"]["steps"]
+    ):
+        raise Offline
     if hasattr(llm, "limits") and llm.limits.waited_s > waited:
         result["waited"] = round(llm.limits.waited_s - waited, 1)
         if result["reason"] == "repeated_failure":
@@ -83,9 +127,12 @@ async def ask(bench: Bench, case: Case, attempt: int) -> dict[str, Any]:
     return result
 
 
-async def work(cases: list[Case], settings: Settings, keep: Any) -> bool:
+async def work(cases: list[Case], settings: Settings, keep: Any, count: Callable[[Any], None]) -> bool:
     """True if every case got a result."""
     bench = Bench(settings)
+    paced = settings.llm_provider == "gemini"
+    if paced:
+        count(bench.worker.llm)
     await bench.api.storage.ensure_bucket()  # type: ignore[attr-defined]
     await bench.worker.retrieval.warm_up()
     llm: Any = bench.worker.llm
@@ -95,6 +142,9 @@ async def work(cases: list[Case], settings: Settings, keep: Any) -> bool:
             if limits and limits.requests_left_today is not None and limits.requests_left_today < CALLS_PER_CASE:
                 print(f"Only {limits.requests_left_today} requests are left today.", flush=True)
                 return False
+            if paced:
+                # Waiting here keeps the limit from slowing down the answer itself.
+                await asyncio.sleep(limits.pause(settings.gemini_requests_per_minute - 9))
             try:
                 result = await ask(bench, case, attempt)
             except RateLimited:
@@ -104,14 +154,20 @@ async def work(cases: list[Case], settings: Settings, keep: Any) -> bool:
                     return False
                 await asyncio.sleep(wait)
                 continue
+            except Offline:
+                print(f"{case.id}: no connection, wait {PAUSE_S} s", flush=True)
+                await asyncio.sleep(PAUSE_S)
+                continue
             result["attempts"] = attempt
             keep(result)
             break
         else:
             print(f"{case.id}: cut off three times", flush=True)
             return False
-        if limits and n + 1 < len(cases):
+        if limits and not paced and n + 1 < len(cases):
             await asyncio.sleep(PAUSE_S)
+    if paced:
+        print(f"requests used today: {len(sent_today())} of {PER_DAY}")
     if limits:
         print(f"requests sent: {limits.requests}, left today: {limits.requests_left_today}")
     return True
@@ -158,7 +214,7 @@ def start_own(settings: Settings) -> tuple[list[Case], list[dict[str, Any]]]:
 def keep_own(result: dict[str, Any]) -> None:
     row = {**result, "finished_at": datetime.now(UTC).isoformat(timespec="seconds")}
     with PROGRESS.open("a", encoding="utf-8", newline="\n") as f:
-        f.write(json.dumps(row) + "\n")
+        f.write(json.dumps(row, default=str) + "\n")
     print(f"{result['id']} done", flush=True)
 
 
@@ -186,7 +242,7 @@ def publish_own() -> None:
         "documents, the demo customers and the question format. The owner reviewed them before the run.", "",
         "The code was fixed before the run and each question got one "
         "result. A question that the free plan's limit cut off was asked again from the beginning; the "
-        "column \"tries\" shows this.", "",
+        "column \"tries\" shows this. The same holds if there was no internet connection.", "",
         f"Code: `{first['commit'][:12]}`. Question file: `{first['questions_sha256'][:12]}`. "
         f"Prompt: {first['prompt_version']}.", "",
         "## Limits", "", *[f"- {x}" for x in report["limitations"]], "",
@@ -204,11 +260,29 @@ def publish_own() -> None:
     (REPORTS / "own.md").write_text("\n".join(lines), "utf-8", newline="\n")
 
 
+async def check_key(settings: Settings, count: Callable[[Any], None]) -> int:
+    """One request. An error is shown as its code, which never contains the key."""
+    llm: Any = build_llm(settings)
+    if settings.llm_provider == "gemini":
+        count(llm)
+    try:
+        done = await llm.generate("summarize", "Reply with one word.", [Message("user", "Say ready.")])
+    except LLMError as exc:
+        print(f"failed: {exc.code}")
+        return 1
+    print(f"{done.model}: {done.stop_reason}, {done.text[:40]!r}, {done.usage}")
+    return 0
+
+
 def main() -> None:
     parser = argparse.ArgumentParser()
     mode = parser.add_mutually_exclusive_group(required=True)
     mode.add_argument("--sample", action="store_true")
     mode.add_argument("--own", action="store_true")
+    mode.add_argument("--check", action="store_true", help="one tiny request")
+    parser.add_argument("--only", help="with --sample: names of cases, separated by commas")
+    parser.add_argument("--note", default="", help="with --sample: saved with the results")
+    parser.add_argument("--keep-free", type=int, default=0, help="requests to leave for later today")
     parser.add_argument("--dry-run", action="store_true")
     parser.add_argument("--provider", choices=FREE_PLANS)
     args = parser.parse_args()
@@ -225,6 +299,13 @@ def main() -> None:
     )  # fmt: skip
     if not args.dry_run and not getattr(settings, key).get_secret_value():
         sys.exit(f"{key.upper()} is missing. Put it in the file .env in the project folder.")
+    mode = "check" if args.check else "own" if args.own else "development"
+
+    def count(llm: Any) -> None:
+        count_requests(llm, mode, args.keep_free)
+
+    if args.check:
+        sys.exit(asyncio.run(check_key(settings, count)))
     began = time.perf_counter()
     if args.sample:
         results: list[dict[str, Any]] = []
@@ -232,15 +313,19 @@ def main() -> None:
         def keep(r: dict[str, Any]) -> None:
             results.append(r)
             show(r)
+            if args.provider == "gemini":
+                with DEVELOPMENT.open("a", encoding="utf-8", newline="\n") as f:
+                    f.write(json.dumps({"round": args.note, "model": settings.gemini_model, **r}, default=str) + "\n")
 
-        done = with_database(settings, lambda: work(sample(), settings, keep))
+        cases = [c for c in sample() if not args.only or c.id in args.only.split(",")]
+        done = with_database(settings, lambda: work(cases, settings, keep, count))
         print(
             f"{sum(r['passed'] for r in results)} of {len(results)} passed, {sum(r['calls'] for r in results)} "
             f"model calls, {time.perf_counter() - began:.0f} s in total"
         )
         sys.exit(0 if done else 2)
     cases, _ = start_own(settings)
-    if not with_database(settings, lambda: work(cases, settings, keep_own)):
+    if not with_database(settings, lambda: work(cases, settings, keep_own, count)):
         sys.exit("The run is not complete. Run the same command again when the limit is reset.")
     publish_own()
     print("Complete. See evals/reports/own.md")

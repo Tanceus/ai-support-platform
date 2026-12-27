@@ -52,7 +52,7 @@ The free plans of Google Gemini and Groq can be used for tests. Create a key and
 | Groq | https://console.groq.com/keys | `APP_LLM_PROVIDER=groq`, `GROQ_API_KEY=...` | `openai/gpt-oss-120b` |
 
 - Use them with **invented data only**. Everything that a customer writes goes to the provider. On Gemini's free tier Google may use it to improve its products, and people may read it. In production the application refuses to start with either.
-- Limits are low. In December 2026 Groq allowed 10 requests a minute and 100 a day. Google shows the limits of your project only in [AI Studio](https://aistudio.google.com/rate-limit). When a limit lasts too long, conversations go to the team.
+- Limits are low. Gemini is held to 12 requests a minute, and every request of an evaluation is counted in `private/gemini-requests.jsonl`. In December 2026 Groq allowed 10 requests a minute and 100 a day. Google shows the limits of your project only in [AI Studio](https://aistudio.google.com/rate-limit). When a limit lasts too long, conversations go to the team.
 - The stand-in stays the default, and CI uses only the stand-in. To try 10 development cases, run `python -m evals.real --sample --provider gemini` (or `groq`) in `backend`.
 
 ## How it works

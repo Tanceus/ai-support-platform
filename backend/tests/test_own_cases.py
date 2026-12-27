@@ -138,3 +138,38 @@ def test_the_report_names_who_wrote_each_question(run_once: Any, tmp_path: Path)
     assert "0 of 40 questions passed" in text
     assert "40 AI-drafted, 0 AI-drafted, edited by owner, 0 owner-written" in text
     assert text.count("| AI-drafted | **failed** |") == 40
+
+
+async def test_requests_are_counted_across_runs_and_some_are_kept_free(
+    run_once: Any, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    import httpx
+    from pydantic import SecretStr
+
+    from app.adapters.llm.base import LLMError, Message
+    from app.adapters.llm.openai_compatible import OpenAICompatibleProvider
+
+    monkeypatch.setattr(run_once, "REQUESTS", tmp_path / "private" / "requests.jsonl")
+    monkeypatch.setattr(run_once, "PER_DAY", 9)
+    down = httpx.MockTransport(lambda _: httpx.Response(503))
+
+    async def start() -> Any:
+        llm = OpenAICompatibleProvider(
+            "gemini", "https://llm.test", SecretStr("k-1"), "m", effort="low", timeout_s=1,
+            max_wait_s=1, per_minute=12, transport=down,
+        )  # fmt: skip
+        run_once.count_requests(llm, "development", 3)
+        return llm
+
+    async def no_wait(_: float) -> None: ...
+
+    monkeypatch.setattr("app.adapters.llm.openai_compatible.asyncio.sleep", no_wait)
+    codes = []
+    for _ in range(3):  # each time a new process would start
+        with pytest.raises(LLMError) as caught:
+            await (await start()).generate("agent", "", [Message("user", "secret text")])
+        codes.append(caught.value.code)
+    assert codes == ["http_503", "http_503", "rate_limited"]
+    assert len(run_once.sent_today()) == 6  # two answers, three tries each
+    saved = run_once.REQUESTS.read_text("utf-8")
+    assert "secret text" not in saved and "k-1" not in saved

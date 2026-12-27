@@ -58,6 +58,7 @@ class Settings(BaseSettings):
     gemini_api_key: SecretStr = Field(SecretStr(""), validation_alias="GEMINI_API_KEY")
     gemini_base_url: str = "https://generativelanguage.googleapis.com/v1beta/openai"
     gemini_model: str = "gemini-3.5-flash-lite"
+    gemini_requests_per_minute: int = 12  # the free tier allows 15
     # A longer wait for the rate limit goes back to the job queue instead of blocking the turn.
     llm_max_wait_s: float = 20
     llm_effort: Literal["low", "medium", "high"] = "medium"

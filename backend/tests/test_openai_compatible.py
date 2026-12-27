@@ -194,12 +194,21 @@ async def test_long_rate_limit_goes_back_to_the_queue(
         (httpx.ConnectError(f"x {KEY}"), "unreachable", True),
     ],
 )
-async def test_errors_have_a_code_and_never_the_key(reply: Any, code: str, retry: bool) -> None:
-    llm, _ = provider(reply)
+async def test_errors_have_a_code_and_never_the_key(
+    reply: Any, code: str, retry: bool, naps: list[float]
+) -> None:
+    llm, service = provider(reply, reply, reply)
     with pytest.raises(LLMError) as caught:
         await llm.generate("agent", "", [Message("user", "x")])
     assert (caught.value.code, caught.value.retryable) == (code, retry)
     assert KEY not in repr(caught.value) and caught.value.__cause__ is None
+    assert len(service.sent) == (3 if code in ("http_503", "unreachable") else 1)
+
+
+async def test_a_short_outage_does_not_end_the_turn(naps: list[float]) -> None:
+    llm, _ = provider(httpx.Response(503), httpx.ConnectError("x"), said("stop", "ok"))
+    assert (await llm.generate("summarize", "", [Message("user", "x")])).text == "ok"
+    assert 1 <= naps[0] < 2 <= naps[1] < 3 and llm.limits.requests == 3
 
 
 def signed(body: dict[str, Any]) -> dict[str, Any]:
@@ -296,6 +305,27 @@ def test_production_refuses_the_free_plan(name: Any) -> None:
             db_worker_password=long, db_platform_password=long, jwt_keys=f"a:{long}",
             enterprise_api_key=long, s3_secret_key=long,
         )  # fmt: skip
+
+
+async def test_never_more_than_the_limit_per_minute(monkeypatch: pytest.MonkeyPatch) -> None:
+    now = [1000.0]
+    sent: list[float] = []
+
+    async def sleep(s: float) -> None:
+        now[0] += s
+
+    monkeypatch.setattr(module.asyncio, "sleep", sleep)
+    monkeypatch.setattr(module.time, "time", lambda: now[0])
+    replies = [httpx.Response(429, headers={"retry-after": "1"}), *[said("stop", "ok")] * 29]
+    llm = OpenAICompatibleProvider(
+        "gemini", "https://llm.test/v1", SecretStr(KEY), "m-1", effort="medium", timeout_s=5,
+        max_wait_s=20, per_minute=12, transport=httpx.MockTransport(Service(*replies)),
+    )  # fmt: skip
+    llm.after_request = lambda outcome: sent.append(now[0])
+    for _ in range(29):
+        await llm.generate("summarize", "", [Message("user", "x")])
+    assert len(sent) == 30  # the retry counts too
+    assert all(later - first > 60 for first, later in zip(sent, sent[12:], strict=False))
 
 
 def test_durations() -> None:

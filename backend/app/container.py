@@ -50,6 +50,7 @@ def build_llm(settings: Settings) -> LLMProvider:
             timeout_s=settings.llm_timeout_s,
             max_wait_s=settings.llm_max_wait_s,
             max_output_tokens=8000,  # its thinking counts towards this limit
+            per_minute=settings.gemini_requests_per_minute,
         )
     from app.adapters.llm.claude import ClaudeProvider
 
