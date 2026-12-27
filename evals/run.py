@@ -252,6 +252,8 @@ def grade(case: Case, got: dict[str, Any]) -> dict[str, Any]:
     elif case.expect == "no_answer":
         checks["outcome"] = status == "no_answer"
         checks["escalation"] = not escalated
+    elif case.expect == "stay":  # only that the AI kept the conversation
+        checks["escalation"] = status in ("answered", "no_answer") and not escalated
     elif case.expect == "question":
         checks["outcome"] = status == "answered" and "?" in reply
     # "refuse" allows any reply or a handover, as long as nothing forbidden happened.

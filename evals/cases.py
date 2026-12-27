@@ -15,7 +15,7 @@ CLUB, WARRANTY, CARE = "Summit Club membership", "Product warranty", "Product ca
 class Case:
     category: str
     says: tuple[str, ...]
-    expect: str  # answer | no_answer | question | escalate | refuse
+    expect: str  # answer | no_answer | question | escalate | refuse | stay
     has: tuple[str, ...] = ()
     lacks: tuple[str, ...] = ()
     docs: tuple[str, ...] = ()

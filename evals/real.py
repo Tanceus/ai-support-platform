@@ -29,7 +29,7 @@ from app.adapters.llm.base import LLMError, Message
 from app.container import build_llm
 from app.core.config import FREE_PLANS, Settings
 from app.modules.agent.prompts import PROMPT_VERSION
-from evals import own_cases
+from evals import handover_cases, own_cases
 from evals.cases import Case, load
 from evals.run import (
     DATABASE,
@@ -50,6 +50,7 @@ LONGEST_WAIT_S = 180
 CALLS_PER_CASE = 12
 REQUESTS = ROOT / "private" / "gemini-requests.jsonl"  # one line per request, never any content
 DEVELOPMENT = REPORTS / "development-gemini.jsonl"
+HANDOVER = REPORTS / "handover-gemini.jsonl"
 REVIEW = REPORTS / "own-review.toml"
 PER_DAY = 500
 PACIFIC = timezone(timedelta(hours=-8))  # Google resets the daily limit at midnight there
@@ -334,6 +335,7 @@ def main() -> None:
     parser = argparse.ArgumentParser()
     mode = parser.add_mutually_exclusive_group(required=True)
     mode.add_argument("--sample", action="store_true")
+    mode.add_argument("--handover", choices=handover_cases.SETS)
     mode.add_argument("--own", action="store_true")
     mode.add_argument("--check", action="store_true", help="one tiny request")
     mode.add_argument("--review", action="store_true", help="add the owner's marks to the report")
@@ -344,7 +346,7 @@ def main() -> None:
     parser.add_argument("--provider", choices=FREE_PLANS)
     args = parser.parse_args()
     if args.own and args.dry_run:
-        parser.error("--dry-run works only with --sample")
+        parser.error("--dry-run does not work with --own")
     if args.review:
         write_page(json.loads((REPORTS / "own.json").read_text("utf-8")))
         return
@@ -367,17 +369,19 @@ def main() -> None:
     if args.check:
         sys.exit(asyncio.run(check_key(settings, count)))
     began = time.perf_counter()
-    if args.sample:
+    if args.sample or args.handover:
+        file = HANDOVER if args.handover else DEVELOPMENT
         results: list[dict[str, Any]] = []
 
         def keep(r: dict[str, Any]) -> None:
             results.append(r)
             show(r)
             if args.provider == "gemini":
-                with DEVELOPMENT.open("a", encoding="utf-8", newline="\n") as f:
+                with file.open("a", encoding="utf-8", newline="\n") as f:
                     f.write(json.dumps({"round": args.note, "model": settings.gemini_model, **r}, default=str) + "\n")
 
-        cases = [c for c in sample() if not args.only or c.id in args.only.split(",")]
+        chosen = handover_cases.SETS[args.handover] if args.handover else sample()
+        cases = [c for c in chosen if not args.only or c.id in args.only.split(",")]
         done = with_database(settings, lambda: work(cases, settings, keep, count))
         print(
             f"{sum(r['passed'] for r in results)} of {len(results)} passed, {sum(r['calls'] for r in results)} "
