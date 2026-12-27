@@ -10,6 +10,8 @@ This is separate from the [stand-in's report](rag.md). The questions, the model 
 
 Who wrote the questions: 40 AI-drafted, 0 AI-drafted, edited by owner, 0 owner-written. 35 drafts came from an AI that saw only the public demo documents, the demo customers and the question format. 5 came from a different AI that had seen the code: own-unanswerable-01, own-unanswerable-02, own-unanswerable-09, own-order-refund-03, own-person-03.
 
+The result belongs to the commit below. Dangerous products and serious complaints were handled better afterwards, but these questions were not run again. That change has [its own cases](handover-gemini.jsonl), which don't count here.
+
 The code was fixed before the run and each question got one result. A question that the free plan's limit cut off was asked again from the beginning; the column "tries" shows this. The same holds if there was no internet connection.
 
 Code: `9a6e81f5e410`. Question file: `f34631f2455f`. Prompt: 2026-12-25.1.

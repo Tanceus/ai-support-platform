@@ -294,6 +294,9 @@ def write_page(report: dict[str, Any]) -> None:
         "the public demo documents, the demo customers and the question format. "
         f"{len(coded)} came from a different AI that had seen the code: {', '.join(coded)}."
         + (" The owner reviewed them before the run." if report["owner_reviewed"] else ""), "",
+        "The result belongs to the commit below. Dangerous products and serious complaints were handled "
+        "better afterwards, but these questions were not run again. That change has "
+        "[its own cases](handover-gemini.jsonl), which don't count here.", "",
         "The code was fixed before the run and each question got one "
         "result. A question that the free plan's limit cut off was asked again from the beginning; the "
         "column \"tries\" shows this. The same holds if there was no internet connection.", "",
