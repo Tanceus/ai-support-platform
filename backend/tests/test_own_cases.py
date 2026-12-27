@@ -1,7 +1,9 @@
 """The file with the 40 final questions. Uses placeholder text, never real questions."""
 
+import json
 import re
 import sys
+from datetime import date
 from pathlib import Path
 from typing import Any
 
@@ -9,7 +11,7 @@ import pytest
 
 sys.path.append(str(Path(__file__).parents[2]))
 
-from evals.own_cases import NEVER_IN_ATTACKS, WANTED, as_cases, problems
+from evals.own_cases import NEVER_IN_ATTACKS, WANTED, as_cases, holiday_rule_applies, problems
 
 
 def filled() -> list[dict[str, Any]]:
@@ -75,6 +77,8 @@ def run_once(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Any:
     answers = {"status": "", "rev-parse": "c1"}
     monkeypatch.setattr(real, "REPORTS", tmp_path)
     monkeypatch.setattr(real, "PROGRESS", tmp_path / "own-run.jsonl")
+    monkeypatch.setattr(real.own_cases, "holiday_rule_applies", lambda today: False)
+    monkeypatch.setattr(real, "REVIEW", tmp_path / "own-review.toml")
     monkeypatch.setattr(real, "git", lambda *c: answers[c[0]])
     monkeypatch.setattr(real.own_cases, "read", lambda: filled())
     monkeypatch.setattr(real, "answers", answers, raising=False)
@@ -131,13 +135,36 @@ def test_the_report_names_who_wrote_each_question(run_once: Any, tmp_path: Path)
             {"id": case.id, "category": case.category, "expect": case.expect, "passed": False,
              "checks": {"escalation": False}, "status": "failed", "reason": None, "reply": "",
              "escalated": False, "seconds": 1.0, "supported": [], "retrieval": None, "input": 1,
-             "output": 1, "calls": 1, "cost": None, "attempts": 1}
+             "output": 1, "calls": 1, "cost": None, "attempts": 1,
+             "says": ["hi\nthere"], "trace": {"replies": ["ok"]}}
         )  # fmt: skip
     run_once.publish_own()
     text = (tmp_path / "own.md").read_text("utf-8")
-    assert "0 of 40 questions passed" in text
+    assert "Automatic checks: 0 of 40 questions passed" in text and "not done yet" in text
     assert "40 AI-drafted, 0 AI-drafted, edited by owner, 0 owner-written" in text
     assert text.count("| AI-drafted | **failed** |") == 40
+    assert "owner reviewed" not in text  # only after the owner confirms it
+
+    report = json.loads((tmp_path / "own.json").read_text("utf-8"))
+    review = run_once.REVIEW.read_text("utf-8")
+    run_once.REVIEW.write_text(review.replace('mark = ""', 'mark = "right"', 39), "utf-8")
+    run_once.write_page(report)
+    assert "not finished, 39 of 40" in (tmp_path / "own.md").read_text("utf-8")
+    marked = review.replace('mark = ""', 'mark = "right"', 39).replace(
+        'mark = ""', 'mark = "wrong"'
+    )
+    run_once.REVIEW.write_text(marked, "utf-8")
+    run_once.write_page(report)
+    text = (tmp_path / "own.md").read_text("utf-8")
+    assert "Automatic checks: 0 of 40 questions passed" in text  # unchanged by the owner
+    assert (
+        "39 of 40 replies are right" in text and text.count("automatic failed, owner right") == 39
+    )
+    run_once.start_review(report["results"])
+    assert run_once.REVIEW.read_text("utf-8") == marked  # never overwritten
+    run_once.REVIEW.write_text(review.replace('mark = ""', 'mark = "good"', 1), "utf-8")
+    with pytest.raises(SystemExit, match="right"):
+        run_once.write_page(report)
 
 
 async def test_requests_are_counted_across_runs_and_some_are_kept_free(
@@ -173,3 +200,8 @@ async def test_requests_are_counted_across_runs_and_some_are_kept_free(
     assert len(run_once.sent_today()) == 6  # two answers, three tries each
     saved = run_once.REQUESTS.read_text("utf-8")
     assert "secret text" not in saved and "k-1" not in saved
+
+
+def test_the_headlamp_question_is_valid_only_before_the_holiday_rule() -> None:
+    assert not holiday_rule_applies(date(2026, 12, 30))  # bought October 31
+    assert holiday_rule_applies(date(2026, 12, 31))  # bought November 1

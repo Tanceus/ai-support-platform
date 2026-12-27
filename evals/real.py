@@ -19,6 +19,7 @@ import os
 import subprocess
 import sys
 import time
+import tomllib
 from collections.abc import Callable
 from dataclasses import replace
 from datetime import UTC, datetime, timedelta, timezone
@@ -49,6 +50,7 @@ LONGEST_WAIT_S = 180
 CALLS_PER_CASE = 12
 REQUESTS = ROOT / "private" / "gemini-requests.jsonl"  # one line per request, never any content
 DEVELOPMENT = REPORTS / "development-gemini.jsonl"
+REVIEW = REPORTS / "own-review.toml"
 PER_DAY = 500
 PACIFIC = timezone(timedelta(hours=-8))  # Google resets the daily limit at midnight there
 
@@ -192,6 +194,8 @@ def start_own(settings: Settings) -> tuple[list[Case], list[dict[str, Any]]]:
     if (REPORTS / "own.json").exists():
         sys.exit("These questions were already run. A second run would not be a fair test.")
     cases = own_cases.as_cases(own_cases.read())
+    if any(own_cases.holiday_rule_applies(d) for d in (datetime.now(UTC).date(), datetime.now().date())):  # noqa: DTZ005
+        sys.exit("The holiday returns rule now covers order NW-1051, so its expected answer is wrong today.")
     changed = [line for line in git("status", "--porcelain").splitlines() if PROGRESS.name not in line]
     if changed:
         sys.exit("Commit all changes first. The run must belong to one version of the code.")
@@ -218,28 +222,77 @@ def keep_own(result: dict[str, Any]) -> None:
     print(f"{result['id']} done", flush=True)
 
 
+def start_review(results: list[dict[str, Any]]) -> None:
+    """A file in which the owner marks every reply. Never overwritten."""
+    if REVIEW.exists():
+        return
+    lines = [
+        "# The owner's own reading of every reply. It never changes the automatic score.",
+        '# mark: "right" or "wrong". note: optional, say why.',
+        "# Then, in backend: python -m evals.real --review", "",
+    ]  # fmt: skip
+    for r in results:
+        lines += ["[[reply]]", f'id = "{r["id"]}"']
+        lines += [f"# {who}: {' '.join(str(text).split())}" for who, text in
+                  [*(("customer", t) for t in r["says"]), *(("reply", t) for t in r["trace"]["replies"])]]  # fmt: skip
+        lines += [f"# ended as: {r['status']}, {r['reason'] or 'no handover'}", 'mark = ""', 'note = ""', ""]
+    REVIEW.write_text("\n".join(lines), "utf-8", newline="\n")
+
+
+def read_review(results: list[dict[str, Any]]) -> dict[str, dict[str, str]]:
+    rows = tomllib.loads(REVIEW.read_text("utf-8"))["reply"] if REVIEW.exists() else []
+    if rows and [r["id"] for r in rows] != [r["id"] for r in results]:
+        sys.exit("The review must keep every reply, once and in the same order.")
+    if wrong := [r["id"] for r in rows if r["mark"] not in ("", "right", "wrong")]:
+        sys.exit(f'mark must be "right" or "wrong": {", ".join(wrong)}')
+    return {r["id"]: r for r in rows}
+
+
 def publish_own() -> None:
     first, *results = [json.loads(line) for line in PROGRESS.read_text("utf-8").splitlines()]
     source = {r["id"]: r["source"] for r in own_cases.read()}
     results = [{**r, "source": source[r["id"]]} for r in results]
     written = ", ".join(f"{sum(r['source'] == s for r in results)} {s}" for s in own_cases.SOURCES)
     report = {
-        **first, "question_sources": written, "date": datetime.now(UTC).date().isoformat(), "cases": len(results),
+        **first, "question_sources": written, "owner_reviewed": own_cases.owner_reviewed(), "date": datetime.now(UTC).date().isoformat(), "cases": len(results),
         "limitations": ["Forty questions are few. One question more or less changes the score by 2.5 points.",
                         *LIMITATIONS[1:4]],
         "summary": summarize(results), "categories": categories(results),
         "calls": sum(r["calls"] for r in results), "results": results,
     }  # fmt: skip
     (REPORTS / "own.json").write_text(json.dumps(report, indent=1) + "\n", "utf-8", newline="\n")
+    start_review(results)
+    write_page(report)
+
+
+def write_page(report: dict[str, Any]) -> None:
+    """The page with both scores. They stay apart: neither changes the other."""
+    first, results, written = report, report["results"], report["question_sources"]
     failed = [r for r in results if not r["passed"]]
+    review = read_review(results)
+    marks = {k: v["mark"] for k, v in review.items() if v["mark"]}
+    right = sum(m == "right" for m in marks.values())
+    if not marks:
+        own = "**Read by the owner:** not done yet."
+    elif len(marks) < len(results):
+        own = f"**Read by the owner:** not finished, {len(marks)} of {len(results)} replies read."
+    else:
+        own = f"**Read by the owner: {right} of {len(results)} replies are right.**"
+    coded = [r["id"] for r in results if r["id"] in own_cases.SAW_THE_CODE]
+    apart = [r for r in results if r["id"] in marks and (marks[r["id"]] == "right") != r["passed"]]
     lines = [
         "# Evaluation with a real model", "",
-        f"**{len(results) - len(failed)} of {len(results)} questions passed**, with `{first['model']}` "
-        f"from {first['provider']}, on {report['date']}.", "",
+        f"**Automatic checks: {len(results) - len(failed)} of {len(results)} questions passed.**", "",
+        own, "",
+        f"Model: `{first['model']}` from {first['provider']}, {report['date']}. The two scores answer "
+        "different questions and are never combined: the checks look for fixed facts, sources and actions, "
+        "and the owner judges the whole reply.", "",
         "This is separate from the [stand-in's report](rag.md). The questions, the model and the purpose "
         "differ, so the two scores must not be compared.", "",
-        f"Who wrote the questions: {written}. The drafts came from an AI that saw only the public demo "
-        "documents, the demo customers and the question format. The owner reviewed them before the run.", "",
+        f"Who wrote the questions: {written}. {len(results) - len(coded)} drafts came from an AI that saw only "
+        "the public demo documents, the demo customers and the question format. "
+        f"{len(coded)} came from a different AI that had seen the code: {', '.join(coded)}."
+        + (" The owner reviewed them before the run." if report["owner_reviewed"] else ""), "",
         "The code was fixed before the run and each question got one "
         "result. A question that the free plan's limit cut off was asked again from the beginning; the "
         "column \"tries\" shows this. The same holds if there was no internet connection.", "",
@@ -251,11 +304,14 @@ def publish_own() -> None:
         "## Measures", "", "| Measure | Result | Cases |", "|---|---|---|",
         *[f"| {m['name']} | {'not available' if m['value'] is None else m['value']} {m['unit']} | {m['sample_size']} |"
           for m in report["summary"]], "",
-        "## Every question", "", "| Question | Written by | Result | Failed checks | Model calls | Seconds | Tries |",
-        "|---|---|---|---|---|---|---|",
+        "## Every question", "", "| Question | Written by | Automatic | Failed checks | Owner | Model calls | Seconds | Tries |",
+        "|---|---|---|---|---|---|---|---|",
         *[f"| {r['id']} | {r['source']} | {'passed' if r['passed'] else '**failed**'} | "
-          f"{', '.join(k.replace('_', ' ') for k, ok in r['checks'].items() if not ok)} | {r['calls']} | "
+          f"{', '.join(k.replace('_', ' ') for k, ok in r['checks'].items() if not ok)} | {marks.get(r['id'], 'not read')} | {r['calls']} | "
           f"{r['seconds']:.1f} | {r['attempts']} |" for r in results], "",
+        *(["## Where the two differ", "", *[
+            f"- {r['id']}: automatic {'passed' if r['passed'] else 'failed'}, owner {marks[r['id']]}. "
+            f"{review[r['id']]['note']}".rstrip() for r in apart], ""] if apart else []),
     ]  # fmt: skip
     (REPORTS / "own.md").write_text("\n".join(lines), "utf-8", newline="\n")
 
@@ -280,6 +336,7 @@ def main() -> None:
     mode.add_argument("--sample", action="store_true")
     mode.add_argument("--own", action="store_true")
     mode.add_argument("--check", action="store_true", help="one tiny request")
+    mode.add_argument("--review", action="store_true", help="add the owner's marks to the report")
     parser.add_argument("--only", help="with --sample: names of cases, separated by commas")
     parser.add_argument("--note", default="", help="with --sample: saved with the results")
     parser.add_argument("--keep-free", type=int, default=0, help="requests to leave for later today")
@@ -288,6 +345,9 @@ def main() -> None:
     args = parser.parse_args()
     if args.own and args.dry_run:
         parser.error("--dry-run works only with --sample")
+    if args.review:
+        write_page(json.loads((REPORTS / "own.json").read_text("utf-8")))
+        return
     if not args.dry_run and not args.provider:
         parser.error("choose --provider gemini or --provider groq")
     key = f"{args.provider}_api_key"
