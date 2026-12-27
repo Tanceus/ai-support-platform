@@ -322,6 +322,18 @@ async def test_limits_stop_a_looping_model(
     assert len(turn["model_calls"]) == 6 and turn["status"] == "escalated"
 
 
+async def test_a_long_search_ends_with_a_reply(
+    client: httpx.AsyncClient, worker: Runner, shop: Shop, script: Any
+) -> None:
+    look = ("search_knowledge_base", {"query": "a hole in a sock", "category": None})
+    s = script(look, look, look, look, answer("I have no confirmed information.", "no_answer"))
+    c = chat(client, worker, shop.jordan)
+    await c.say("One of my socks has a hole, what now?")
+    results = [m.text for m in s.seen[-1][2] if m.tool_results]
+    assert [("no more tool calls" in text) for text in results] == [False] * 3 + [True]
+    assert (await c.trace(shop.org.agent))[0]["status"] == "no_answer"
+
+
 # ---------------------------------------------------------------- reliability
 async def test_model_outage_reaches_a_person(
     client: httpx.AsyncClient, worker: Runner, shop: Shop, worker_container: Container
@@ -477,6 +489,54 @@ def test_describing_a_refund_is_not_promising_one(text: str, false_promise: bool
 )
 def test_asking_for_a_person(text: str, wanted: bool) -> None:
     assert rules.wants_human(text) is wanted
+
+
+def handover(text: str) -> str | None:
+    return rules.before_turn(rules.Signals(text, None, "standard", "a@example.com"))
+
+
+@pytest.mark.parametrize(
+    ("text", "reason"),
+    [
+        ("My carabiner snapped on the second pitch. Nobody fell.", "safety_or_legal"),
+        ("The stove is leaking gas", "safety_or_legal"),
+        ("The charger started smoking on my desk", "safety_or_legal"),
+        ("I want to file a complaint about last week", "high_priority_complaint"),
+        ("One of your agents was abusive on the phone", "high_priority_complaint"),
+        ("I have emailed you 4 times and got no reply", "high_priority_complaint"),
+        # Ordinary questions about the same things stay with the AI.
+        ("What if my rope snapped, would the warranty cover it?", None),
+        ("The helmet arrived cracked, can I send it back?", None),
+        ("Can I return a harness that I never opened?", None),
+        ("Which gas does the stove need?", None),
+        ("My headlamp stopped charging", None),
+        ("The jacket ripped at the elbow", None),
+        ("How do I make a complaint?", None),
+        ("This is not a complaint, just a question about returns", None),
+        ("Your driver was not rude at all, thanks!", None),
+        ("I washed the jacket three times and it never got clean", None),
+        ("I got three emails about my order, is that normal?", None),
+        ("My order is late and I am annoyed", None),
+    ],
+)
+def test_dangers_and_serious_complaints(text: str, reason: str | None) -> None:
+    assert handover(text) == reason
+
+
+async def test_the_model_can_hand_over_a_complaint(
+    client: httpx.AsyncClient, worker: Runner, shop: Shop, script: Any
+) -> None:
+    script(
+        (
+            "escalate_to_human",
+            {"reason": "high_priority_complaint", "summary": "Unhappy with a call"},
+        )
+    )
+    c = chat(client, worker, shop.jane)
+    await c.say("I was treated badly on the phone yesterday")
+    detail = await c.detail(shop.org.agent)
+    assert detail["escalation"]["reason_code"] == "high_priority_complaint"
+    assert detail["escalation"]["priority"] == "high"
 
 
 async def test_no_membership_is_an_answer(

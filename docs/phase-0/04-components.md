@@ -60,8 +60,8 @@ Rules are ordinary code, evaluated before, during and after the agent loop.
 | Code | Trigger | When | Priority |
 |---|---|---|---|
 | `customer_requested` | Customer asks for a person (phrase match, or the model calls the tool) | Before / during | Normal |
-| `safety_or_legal` | Injury, legal threat, regulator, or self-harm wording | Before | Urgent |
-| `high_priority_complaint` | Complaint from a priority-tier customer, or strong negative sentiment twice in a row | Before | High |
+| `safety_or_legal` | Injury, legal threat, regulator, or self-harm wording. A product that failed dangerously, even without an injury | Before, or by the AI | Urgent |
+| `high_priority_complaint` | Formal complaint, abuse by staff, or three or more unanswered messages. Angry words from a priority-tier customer, or twice in a row | Before, or by the AI | High |
 | `insufficient_evidence` | Two no-answer turns in a row | After | Normal |
 | `verification_failed` | Answer fails verification twice | After | Normal |
 | `conflicting_policy` | Sources disagree | After | High |

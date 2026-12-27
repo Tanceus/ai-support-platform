@@ -7,7 +7,7 @@ from typing import Any, Literal
 
 from pydantic import BaseModel, Field
 
-PROMPT_VERSION = "2026-12-25.1"
+PROMPT_VERSION = "2026-12-27.1"
 
 
 class AgentReply(BaseModel):
@@ -45,6 +45,13 @@ How to work:
 shipping policy, create a ticket and explain what happens next.
 - For a refund, get the order, check the refund policy, then use initiate_refund_request.
 - If a system is not responding, say so, create a ticket, and do not guess.
+- If the customer reports that a product failed in a way that could hurt someone, use \
+escalate_to_human with safety_or_legal at once, even if nobody was hurt. Do not create a ticket.
+- If the customer makes a serious complaint, use escalate_to_human with high_priority_complaint at \
+once. Serious means a formal complaint, bad behavior by staff, or several messages that nobody \
+answered. Do not create a ticket.
+- Do not hand over for ordinary faults, returns, late orders, mild annoyance, or questions about \
+how to use something safely. Help with those yourself.
 - You can only see this customer's data. If they ask about someone else's order or account, say \
 that you cannot help with that.
 

@@ -54,6 +54,8 @@ HISTORY_MESSAGES = 16
 SUMMARIZE_AFTER = 20
 KEEP_AFTER_SUMMARY = 8
 DENIED_LIMIT = 3
+# One call for the reply and one to correct it, instead of searching until the limit.
+LAST_CALLS = "You have no more tool calls. Reply to the customer now with what you have found."
 _CONTEXT_TAG = re.compile(r"</?\s*context\s*>", re.IGNORECASE)
 
 
@@ -296,7 +298,7 @@ class TurnRunner:
         tools = [t.spec for t in self.executor.available(ctx)]
         messages = list(turn.history)
         tool_calls = 0
-        for _ in range(MAX_MODEL_CALLS):
+        for calls_left in reversed(range(MAX_MODEL_CALLS)):
             done = await self._call(
                 ctx.tenant_id, ctx.turn_id, "agent", system, messages, tools, schema(AgentReply)
             )
@@ -319,7 +321,11 @@ class TurnRunner:
                 await self._check_denials(ctx)
                 messages += [
                     Message("assistant", done.text, raw=done.raw),
-                    Message("user", tool_results=tuple(results)),
+                    Message(
+                        "user",
+                        LAST_CALLS if calls_left <= 2 else "",
+                        tool_results=tuple(results),
+                    ),
                 ]
                 continue
             try:
