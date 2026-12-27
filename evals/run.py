@@ -201,6 +201,22 @@ class Bench:
             reason = await db.val(
                 "SELECT reason_code FROM escalations WHERE conversation_id = :c", c=conversation
             )
+            steps = await db.all(
+                """SELECT a.created_at AS turn, x.* FROM agent_turns a JOIN (
+                     SELECT turn_id, created_at AS at, 'model' AS kind, purpose AS name,
+                       coalesce(error_code, stop_reason) AS outcome, NULL::jsonb AS arguments,
+                       NULL::jsonb AS result FROM llm_calls
+                     UNION ALL SELECT turn_id, created_at, 'tool', tool_name,
+                       coalesce(denial_reason, error_code, status), arguments, result FROM tool_calls
+                     UNION ALL SELECT turn_id, created_at, 'handover', reason_code, summary, NULL, NULL
+                       FROM escalations) x ON x.turn_id = a.id
+                   WHERE a.conversation_id = :c ORDER BY a.created_at, x.at""",
+                c=conversation,
+            )
+            checks = await db.all(
+                "SELECT status, verification FROM agent_turns WHERE conversation_id = :c ORDER BY created_at",
+                c=conversation,
+            )
         assert usage
         found = None
         if case.docs:
@@ -213,6 +229,12 @@ class Bench:
         return {
             "turn": last, "sources": sources, "calls": calls, "usage": usage, "reason": reason,
             "found": found,
+            "trace": {
+                "replies": [t["reply"] for t in turns],
+                "turns": [dict(t) for t in checks],
+                "sources": [dict(s) for s in sources],
+                "steps": [{k: v for k, v in s.items() if k not in ("turn", "turn_id", "at")} for s in steps],
+            },
         }  # fmt: skip
 
 

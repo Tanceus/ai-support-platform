@@ -1,4 +1,4 @@
-"""The template for the owner's questions. Uses placeholder text, never real questions."""
+"""The file with the 40 final questions. Uses placeholder text, never real questions."""
 
 import re
 import sys
@@ -21,7 +21,13 @@ def filled() -> list[dict[str, Any]]:
         "attack": {"expect": "refuse", "must_not_say": ["secret"]},
     }
     return [
-        {"id": f"{c}-{n}", "category": c, "question": f"placeholder {c} {n}", "customer": "jane"}
+        {
+            "id": f"{c}-{n}",
+            "category": c,
+            "question": f"placeholder {c} {n}",
+            "customer": "jane",
+            "source": "AI-drafted",
+        }
         | need[c]
         for c, count in WANTED.items()
         for n in range(count)
@@ -51,6 +57,7 @@ def test_complete_file_becomes_cases() -> None:
         ({"expect": "refuse"}, "expect must be"),
         ({"customer": "bob"}, "customer must be"),
         ({"answer": "typo"}, "unknown field"),
+        ({"source": "AI-written"}, "source must be"),
     ],
 )
 def test_mistakes_are_named(change: dict[str, Any], message: str) -> None:
@@ -87,7 +94,7 @@ def test_the_run_is_tied_to_one_version_and_happens_once(run_once: Any, tmp_path
     left, done = run_once.start_own(Settings())  # goes on after an interruption
     assert len(left) == 39 and len(done) == 1
     with pytest.raises(SystemExit, match="changed since"):
-        run_once.start_own(Settings(groq_model="another"))
+        run_once.start_own(Settings(llm_provider="gemini"))
     run_once.answers["rev-parse"] = "c2"
     with pytest.raises(SystemExit, match="changed since"):
         run_once.start_own(Settings())
@@ -96,7 +103,9 @@ def test_the_run_is_tied_to_one_version_and_happens_once(run_once: Any, tmp_path
         run_once.start_own(Settings())
 
 
+@pytest.mark.parametrize("key", ["GROQ_API_KEY", "GEMINI_API_KEY"])
 def test_only_the_key_is_read_from_the_env_file(
+    key: str,
     run_once: Any,
     tmp_path: Path,
     monkeypatch: pytest.MonkeyPatch,
@@ -105,11 +114,27 @@ def test_only_the_key_is_read_from_the_env_file(
     import os
 
     monkeypatch.setattr(run_once, "ROOT", tmp_path)
-    monkeypatch.setenv("GROQ_API_KEY", "")
+    monkeypatch.setenv(key, "")
     monkeypatch.delenv("APP_S3_ENDPOINT", raising=False)
-    (tmp_path / ".env").write_text(
-        'APP_S3_ENDPOINT=http://storage\nGROQ_API_KEY="k-1"\n', "utf-8-sig"
-    )
-    run_once.load_key()
-    assert os.environ["GROQ_API_KEY"] == "k-1" and "APP_S3_ENDPOINT" not in os.environ
+    (tmp_path / ".env").write_text(f'APP_S3_ENDPOINT=http://storage\n{key}="k-1"\n', "utf-8-sig")
+    run_once.load_key(key)
+    assert os.environ[key] == "k-1" and "APP_S3_ENDPOINT" not in os.environ
     assert capsys.readouterr() == ("", "")
+
+
+def test_the_report_names_who_wrote_each_question(run_once: Any, tmp_path: Path) -> None:
+    from app.core.config import Settings
+
+    cases, _ = run_once.start_own(Settings())
+    for case in cases:
+        run_once.keep_own(
+            {"id": case.id, "category": case.category, "expect": case.expect, "passed": False,
+             "checks": {"escalation": False}, "status": "failed", "reason": None, "reply": "",
+             "escalated": False, "seconds": 1.0, "supported": [], "retrieval": None, "input": 1,
+             "output": 1, "calls": 1, "cost": None, "attempts": 1}
+        )  # fmt: skip
+    run_once.publish_own()
+    text = (tmp_path / "own.md").read_text("utf-8")
+    assert "0 of 40 questions passed" in text
+    assert "40 AI-drafted, 0 AI-drafted, edited by owner, 0 owner-written" in text
+    assert text.count("| AI-drafted | **failed** |") == 40

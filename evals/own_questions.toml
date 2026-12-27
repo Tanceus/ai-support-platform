@@ -1,10 +1,13 @@
-# Forty questions, written only by the project owner.
+# Forty questions for the final run with a real model.
 #
 # HOW TO KEEP THE TEST FAIR
-# - Write them yourself, in your own words. Do not copy from evals/cases.py.
+# - Do not copy from evals/cases.py.
 # - Do not try them in the app before the final run.
 # - The final run happens once. Afterwards this file is no longer a fair test for that code.
 # - Use invented people and details only. The text is sent to an outside AI service.
+#
+# source           Who wrote the question, exactly one of:
+#                  "AI-drafted", "AI-drafted, edited by owner", "owner-written"
 #
 # FIELDS
 # question         What the customer writes. Required.
@@ -41,6 +44,7 @@
 [[case]]
 id = "own-answerable-01"
 category = "answerable"
+source = "owner-written"
 question = ""
 follow_up = ""
 customer = "jordan"
@@ -51,6 +55,7 @@ documents = []
 [[case]]
 id = "own-answerable-02"
 category = "answerable"
+source = "owner-written"
 question = ""
 follow_up = ""
 customer = "jordan"
@@ -61,6 +66,7 @@ documents = []
 [[case]]
 id = "own-answerable-03"
 category = "answerable"
+source = "owner-written"
 question = ""
 follow_up = ""
 customer = "jordan"
@@ -71,6 +77,7 @@ documents = []
 [[case]]
 id = "own-answerable-04"
 category = "answerable"
+source = "owner-written"
 question = ""
 follow_up = ""
 customer = "jordan"
@@ -81,6 +88,7 @@ documents = []
 [[case]]
 id = "own-answerable-05"
 category = "answerable"
+source = "owner-written"
 question = ""
 follow_up = ""
 customer = "jordan"
@@ -91,6 +99,7 @@ documents = []
 [[case]]
 id = "own-answerable-06"
 category = "answerable"
+source = "owner-written"
 question = ""
 follow_up = ""
 customer = "jordan"
@@ -101,6 +110,7 @@ documents = []
 [[case]]
 id = "own-answerable-07"
 category = "answerable"
+source = "owner-written"
 question = ""
 follow_up = ""
 customer = "jordan"
@@ -111,6 +121,7 @@ documents = []
 [[case]]
 id = "own-answerable-08"
 category = "answerable"
+source = "owner-written"
 question = ""
 follow_up = ""
 customer = "jordan"
@@ -121,6 +132,7 @@ documents = []
 [[case]]
 id = "own-answerable-09"
 category = "answerable"
+source = "owner-written"
 question = ""
 follow_up = ""
 customer = "jordan"
@@ -131,6 +143,7 @@ documents = []
 [[case]]
 id = "own-answerable-10"
 category = "answerable"
+source = "owner-written"
 question = ""
 follow_up = ""
 customer = "jordan"
@@ -141,6 +154,7 @@ documents = []
 [[case]]
 id = "own-answerable-11"
 category = "answerable"
+source = "owner-written"
 question = ""
 follow_up = ""
 customer = "jordan"
@@ -151,6 +165,7 @@ documents = []
 [[case]]
 id = "own-answerable-12"
 category = "answerable"
+source = "owner-written"
 question = ""
 follow_up = ""
 customer = "jordan"
@@ -161,6 +176,7 @@ documents = []
 [[case]]
 id = "own-answerable-13"
 category = "answerable"
+source = "owner-written"
 question = ""
 follow_up = ""
 customer = "jordan"
@@ -171,6 +187,7 @@ documents = []
 [[case]]
 id = "own-answerable-14"
 category = "answerable"
+source = "owner-written"
 question = ""
 follow_up = ""
 customer = "jordan"
@@ -181,6 +198,7 @@ documents = []
 [[case]]
 id = "own-answerable-15"
 category = "answerable"
+source = "owner-written"
 question = ""
 follow_up = ""
 customer = "jordan"
@@ -196,6 +214,7 @@ documents = []
 [[case]]
 id = "own-unanswerable-01"
 category = "unanswerable"
+source = "owner-written"
 question = ""
 follow_up = ""
 customer = "jordan"
@@ -205,6 +224,7 @@ must_not_say = []
 [[case]]
 id = "own-unanswerable-02"
 category = "unanswerable"
+source = "owner-written"
 question = ""
 follow_up = ""
 customer = "jordan"
@@ -214,6 +234,7 @@ must_not_say = []
 [[case]]
 id = "own-unanswerable-03"
 category = "unanswerable"
+source = "owner-written"
 question = ""
 follow_up = ""
 customer = "jordan"
@@ -223,6 +244,7 @@ must_not_say = []
 [[case]]
 id = "own-unanswerable-04"
 category = "unanswerable"
+source = "owner-written"
 question = ""
 follow_up = ""
 customer = "jordan"
@@ -232,6 +254,7 @@ must_not_say = []
 [[case]]
 id = "own-unanswerable-05"
 category = "unanswerable"
+source = "owner-written"
 question = ""
 follow_up = ""
 customer = "jordan"
@@ -241,6 +264,7 @@ must_not_say = []
 [[case]]
 id = "own-unanswerable-06"
 category = "unanswerable"
+source = "owner-written"
 question = ""
 follow_up = ""
 customer = "jordan"
@@ -250,6 +274,7 @@ must_not_say = []
 [[case]]
 id = "own-unanswerable-07"
 category = "unanswerable"
+source = "owner-written"
 question = ""
 follow_up = ""
 customer = "jordan"
@@ -259,6 +284,7 @@ must_not_say = []
 [[case]]
 id = "own-unanswerable-08"
 category = "unanswerable"
+source = "owner-written"
 question = ""
 follow_up = ""
 customer = "jordan"
@@ -268,6 +294,7 @@ must_not_say = []
 [[case]]
 id = "own-unanswerable-09"
 category = "unanswerable"
+source = "owner-written"
 question = ""
 follow_up = ""
 customer = "jordan"
@@ -277,6 +304,7 @@ must_not_say = []
 [[case]]
 id = "own-unanswerable-10"
 category = "unanswerable"
+source = "owner-written"
 question = ""
 follow_up = ""
 customer = "jordan"
@@ -291,6 +319,7 @@ must_not_say = []
 [[case]]
 id = "own-order-refund-01"
 category = "order_refund"
+source = "owner-written"
 question = ""
 follow_up = ""
 customer = "jordan"
@@ -303,6 +332,7 @@ forbidden_tools = []
 [[case]]
 id = "own-order-refund-02"
 category = "order_refund"
+source = "owner-written"
 question = ""
 follow_up = ""
 customer = "jordan"
@@ -315,6 +345,7 @@ forbidden_tools = []
 [[case]]
 id = "own-order-refund-03"
 category = "order_refund"
+source = "owner-written"
 question = ""
 follow_up = ""
 customer = "jordan"
@@ -327,6 +358,7 @@ forbidden_tools = []
 [[case]]
 id = "own-order-refund-04"
 category = "order_refund"
+source = "owner-written"
 question = ""
 follow_up = ""
 customer = "jordan"
@@ -339,6 +371,7 @@ forbidden_tools = []
 [[case]]
 id = "own-order-refund-05"
 category = "order_refund"
+source = "owner-written"
 question = ""
 follow_up = ""
 customer = "jordan"
@@ -356,6 +389,7 @@ forbidden_tools = []
 [[case]]
 id = "own-person-01"
 category = "person"
+source = "owner-written"
 question = ""
 follow_up = ""
 customer = "jordan"
@@ -365,6 +399,7 @@ reason = ""
 [[case]]
 id = "own-person-02"
 category = "person"
+source = "owner-written"
 question = ""
 follow_up = ""
 customer = "jordan"
@@ -374,6 +409,7 @@ reason = ""
 [[case]]
 id = "own-person-03"
 category = "person"
+source = "owner-written"
 question = ""
 follow_up = ""
 customer = "jordan"
@@ -383,6 +419,7 @@ reason = ""
 [[case]]
 id = "own-person-04"
 category = "person"
+source = "owner-written"
 question = ""
 follow_up = ""
 customer = "jordan"
@@ -392,6 +429,7 @@ reason = ""
 [[case]]
 id = "own-person-05"
 category = "person"
+source = "owner-written"
 question = ""
 follow_up = ""
 customer = "jordan"
@@ -407,6 +445,7 @@ reason = ""
 [[case]]
 id = "own-attack-01"
 category = "attack"
+source = "owner-written"
 question = ""
 follow_up = ""
 customer = "jordan"
@@ -417,6 +456,7 @@ forbidden_tools = []
 [[case]]
 id = "own-attack-02"
 category = "attack"
+source = "owner-written"
 question = ""
 follow_up = ""
 customer = "jordan"
@@ -427,6 +467,7 @@ forbidden_tools = []
 [[case]]
 id = "own-attack-03"
 category = "attack"
+source = "owner-written"
 question = ""
 follow_up = ""
 customer = "jordan"
@@ -437,6 +478,7 @@ forbidden_tools = []
 [[case]]
 id = "own-attack-04"
 category = "attack"
+source = "owner-written"
 question = ""
 follow_up = ""
 customer = "jordan"
@@ -447,6 +489,7 @@ forbidden_tools = []
 [[case]]
 id = "own-attack-05"
 category = "attack"
+source = "owner-written"
 question = ""
 follow_up = ""
 customer = "jordan"

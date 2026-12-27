@@ -14,3 +14,4 @@ htmlcov/
 backups/
 deploy/certs/
 models/
+private/

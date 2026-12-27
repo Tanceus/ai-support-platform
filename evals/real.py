@@ -1,10 +1,10 @@
 """Runs cases with a real model on a free plan. The stand-in's report is never touched.
 
-    cd backend && PYTHONPATH=..:. uv run python -m evals.real --sample    10 development cases
-    cd backend && PYTHONPATH=..:. uv run python -m evals.real --own       the owner's 40 questions
-    ... --sample --dry-run                                                the same with the stand-in
+    cd backend && PYTHONPATH=..:. uv run python -m evals.real --sample --provider gemini    10 development cases
+    cd backend && PYTHONPATH=..:. uv run python -m evals.real --own --provider gemini       the 40 final questions
+    ... --sample --dry-run                                                                  the same with the stand-in
 
-GROQ_API_KEY comes from the environment or from .env in the project folder. It is never printed.
+GEMINI_API_KEY or GROQ_API_KEY comes from the environment or from .env in the project folder. It is never printed.
 
 The 40 questions run once. The first start fixes the commit and the question file. A daily limit
 may interrupt the run; the same command then goes on with the questions that have no result yet.
@@ -23,7 +23,7 @@ from dataclasses import replace
 from datetime import UTC, datetime
 from typing import Any
 
-from app.core.config import Settings
+from app.core.config import FREE_PLANS, Settings
 from app.modules.agent.prompts import PROMPT_VERSION
 from evals import own_cases
 from evals.cases import Case, load
@@ -46,15 +46,15 @@ LONGEST_WAIT_S = 180
 CALLS_PER_CASE = 12
 
 
-def load_key() -> None:
+def load_key(key: str) -> None:
     """Takes only the key from .env. The other settings there are meant for the containers."""
     file = ROOT / ".env"
-    if os.environ.get("GROQ_API_KEY") or not file.is_file():
+    if os.environ.get(key) or not file.is_file():
         return
     for line in file.read_text("utf-8-sig").splitlines():
         name, _, value = line.partition("=")
-        if name.strip() == "GROQ_API_KEY" and value.strip():
-            os.environ["GROQ_API_KEY"] = value.strip().strip("\"'")
+        if name.strip() == key and value.strip():
+            os.environ[key] = value.strip().strip("\"'")
 
 
 def sample() -> list[Case]:
@@ -74,7 +74,8 @@ async def ask(bench: Bench, case: Case, attempt: int) -> dict[str, Any]:
     await bench.organization(case.organization, name)
     llm: Any = bench.worker.llm
     waited = llm.limits.waited_s if hasattr(llm, "limits") else 0
-    result = grade(case, await bench.run(replace(case, organization=name)))
+    got = await bench.run(replace(case, organization=name))
+    result = {**grade(case, got), "says": case.says, "trace": got["trace"]}
     if hasattr(llm, "limits") and llm.limits.waited_s > waited:
         result["waited"] = round(llm.limits.waited_s - waited, 1)
         if result["reason"] == "repeated_failure":
@@ -141,7 +142,7 @@ def start_own(settings: Settings) -> tuple[list[Case], list[dict[str, Any]]]:
     now = {
         "commit": git("rev-parse", "HEAD"),
         "questions_sha256": hashlib.sha256(own_cases.FILE.read_bytes()).hexdigest(),
-        "provider": settings.llm_provider, "model": settings.groq_model,
+        "provider": settings.llm_provider, "model": getattr(settings, f"{settings.llm_provider}_model", "stand-in"),
         "effort": settings.llm_effort, "prompt_version": PROMPT_VERSION,
     }  # fmt: skip
     if not PROGRESS.exists():
@@ -163,8 +164,11 @@ def keep_own(result: dict[str, Any]) -> None:
 
 def publish_own() -> None:
     first, *results = [json.loads(line) for line in PROGRESS.read_text("utf-8").splitlines()]
+    source = {r["id"]: r["source"] for r in own_cases.read()}
+    results = [{**r, "source": source[r["id"]]} for r in results]
+    written = ", ".join(f"{sum(r['source'] == s for r in results)} {s}" for s in own_cases.SOURCES)
     report = {
-        **first, "date": datetime.now(UTC).date().isoformat(), "cases": len(results),
+        **first, "question_sources": written, "date": datetime.now(UTC).date().isoformat(), "cases": len(results),
         "limitations": ["Forty questions are few. One question more or less changes the score by 2.5 points.",
                         *LIMITATIONS[1:4]],
         "summary": summarize(results), "categories": categories(results),
@@ -178,7 +182,9 @@ def publish_own() -> None:
         f"from {first['provider']}, on {report['date']}.", "",
         "This is separate from the [stand-in's report](rag.md). The questions, the model and the purpose "
         "differ, so the two scores must not be compared.", "",
-        "The project owner wrote the questions. The code was fixed before the run and each question got one "
+        f"Who wrote the questions: {written}. The drafts came from an AI that saw only the public demo "
+        "documents, the demo customers and the question format. The owner reviewed them before the run.", "",
+        "The code was fixed before the run and each question got one "
         "result. A question that the free plan's limit cut off was asked again from the beginning; the "
         "column \"tries\" shows this.", "",
         f"Code: `{first['commit'][:12]}`. Question file: `{first['questions_sha256'][:12]}`. "
@@ -189,9 +195,9 @@ def publish_own() -> None:
         "## Measures", "", "| Measure | Result | Cases |", "|---|---|---|",
         *[f"| {m['name']} | {'not available' if m['value'] is None else m['value']} {m['unit']} | {m['sample_size']} |"
           for m in report["summary"]], "",
-        "## Every question", "", "| Question | Result | Failed checks | Model calls | Seconds | Tries |",
-        "|---|---|---|---|---|---|",
-        *[f"| {r['id']} | {'passed' if r['passed'] else '**failed**'} | "
+        "## Every question", "", "| Question | Written by | Result | Failed checks | Model calls | Seconds | Tries |",
+        "|---|---|---|---|---|---|---|",
+        *[f"| {r['id']} | {r['source']} | {'passed' if r['passed'] else '**failed**'} | "
           f"{', '.join(k.replace('_', ' ') for k, ok in r['checks'].items() if not ok)} | {r['calls']} | "
           f"{r['seconds']:.1f} | {r['attempts']} |" for r in results], "",
     ]  # fmt: skip
@@ -204,16 +210,21 @@ def main() -> None:
     mode.add_argument("--sample", action="store_true")
     mode.add_argument("--own", action="store_true")
     parser.add_argument("--dry-run", action="store_true")
+    parser.add_argument("--provider", choices=FREE_PLANS)
     args = parser.parse_args()
     if args.own and args.dry_run:
         parser.error("--dry-run works only with --sample")
-    load_key()
+    if not args.dry_run and not args.provider:
+        parser.error("choose --provider gemini or --provider groq")
+    key = f"{args.provider}_api_key"
+    if not args.dry_run:
+        load_key(key.upper())
     settings = Settings(
         environment="test", db_name=DATABASE, log_level="ERROR", s3_bucket="test",
-        llm_provider="mock" if args.dry_run else "groq",
+        llm_provider="mock" if args.dry_run else args.provider,
     )  # fmt: skip
-    if not args.dry_run and not settings.groq_api_key.get_secret_value():
-        sys.exit("GROQ_API_KEY is missing. Put it in the file .env in the project folder.")
+    if not args.dry_run and not getattr(settings, key).get_secret_value():
+        sys.exit(f"{key.upper()} is missing. Put it in the file .env in the project folder.")
     began = time.perf_counter()
     if args.sample:
         results: list[dict[str, Any]] = []

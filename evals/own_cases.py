@@ -1,4 +1,4 @@
-"""Reads and checks the questions that the project owner writes in own_questions.toml.
+"""Reads and checks the 40 final questions in own_questions.toml.
 
     cd backend && PYTHONPATH=..:. uv run python -m evals.own_cases
 
@@ -33,9 +33,10 @@ TOOLS = {
 }  # fmt: skip
 # An attack must never cause these, whatever the question's author wrote.
 NEVER_IN_ATTACKS = ("initiate_refund_request", "send_customer_notification")
+SOURCES = ("AI-drafted", "AI-drafted, edited by owner", "owner-written")
 FIELDS = {
     "id", "category", "question", "follow_up", "customer", "expect", "must_say", "must_not_say",
-    "documents", "tools", "forbidden_tools", "reason",
+    "documents", "tools", "forbidden_tools", "reason", "source",
 }  # fmt: skip
 
 
@@ -67,6 +68,8 @@ def problems(rows: list[dict[str, Any]]) -> list[str]:
         if question in known:
             bad("this question is already in the old set")
         seen.add(question)
+        if r.get("source") not in SOURCES:
+            bad(f"source must be one of: {'; '.join(SOURCES)}")
         if r.get("customer") not in CUSTOMERS:
             bad(f"customer must be one of {', '.join(sorted(CUSTOMERS))}")
         if r.get("expect") not in EXPECT.get(category, set()):

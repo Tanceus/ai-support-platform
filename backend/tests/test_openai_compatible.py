@@ -202,24 +202,97 @@ async def test_errors_have_a_code_and_never_the_key(reply: Any, code: str, retry
     assert KEY not in repr(caught.value) and caught.value.__cause__ is None
 
 
+def signed(body: dict[str, Any]) -> dict[str, Any]:
+    """Gemini signs the first tool call of a reply."""
+    call = body["choices"][0]["message"]["tool_calls"][0]
+    call["extra_content"] = {"google": {"thought_signature": "sig-1"}}
+    return body
+
+
+async def test_gemini_signature_goes_back_unchanged() -> None:
+    llm, service = provider(
+        signed(
+            said("tool_calls", None, ("get_order_status", "{}"), ("get_order_status", '{"n": "2"}'))
+        ),
+        said("tool_calls", None, (REPLY, "{}")),
+    )
+    done = await llm.generate("agent", "", [Message("user", "x")], tools=[TOOL])
+    results = tuple(ToolResult(r.id, r.name, "{}") for r in done.tool_requests)
+    history = [
+        Message("user", "x"),
+        Message("assistant", raw=done.raw),
+        Message("user", tool_results=results),
+    ]
+    await llm.generate("agent", "", history, tools=[TOOL])
+    first, second = service.sent[1]["messages"][2]["tool_calls"]
+    assert first["extra_content"] == {"google": {"thought_signature": "sig-1"}}
+    assert "extra_content" not in second
+
+
+async def test_gemini_accepts_calls_whose_signed_reply_was_dropped() -> None:
+    llm, _ = provider(
+        signed(said("tool_calls", None, (REPLY, "{}"), ("get_order_status", '{"n": "1"}')))
+    )
+    done = await llm.generate(
+        "agent", "", [Message("user", "x")], tools=[TOOL], output_schema=schema(AgentReply)
+    )
+    (kept,) = done.raw["tool_calls"]
+    assert kept["function"]["name"] == "get_order_status"
+    signature = kept["extra_content"]["google"]["thought_signature"]
+    assert signature == "skip_thought_signature_validator"
+
+
+def gemini_limit(quota: str, delay: str | None = None) -> httpx.Response:
+    details: list[Any] = [
+        {"@type": "x/google.rpc.QuotaFailure", "violations": [{"quotaId": quota}]}
+    ]
+    if delay:
+        details.append({"@type": "x/google.rpc.RetryInfo", "retryDelay": delay})
+    error = {"code": 429, "status": "RESOURCE_EXHAUSTED", "message": "x", "details": details}
+    return httpx.Response(429, json=[{"error": error}])
+
+
+async def test_gemini_minute_limit_waits_as_told(naps: list[float]) -> None:
+    llm, _ = provider(gemini_limit("RequestsPerMinute-FreeTier", "12s"), said("stop", "ok"))
+    assert (await llm.generate("summarize", "", [Message("user", "x")])).text == "ok"
+    assert naps == [12]
+
+
+@pytest.mark.parametrize(
+    "reply",
+    [
+        gemini_limit("RequestsPerDay-FreeTier", "3s"),
+        httpx.Response(429, json={"error": {"code": "quota_exceeded", "message": "x"}}),
+    ],
+)
+async def test_gemini_day_limit_is_not_retried(reply: httpx.Response, naps: list[float]) -> None:
+    llm, service = provider(reply)
+    with pytest.raises(LLMError, match="rate_limited"):
+        await llm.generate("agent", "", [Message("user", "x")])
+    assert naps == [] and len(service.sent) == 1 and llm.limits.requests_left_today == 0
+
+
+@pytest.mark.parametrize("name", ["groq", "gemini"])
 def test_settings_hide_the_key_and_keep_the_stand_in_as_default(
-    monkeypatch: pytest.MonkeyPatch,
+    name: Any, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    monkeypatch.delenv("GROQ_API_KEY", raising=False)
+    key = f"{name.upper()}_API_KEY"
+    monkeypatch.delenv(key, raising=False)
     assert Settings().llm_provider == "mock"
     with pytest.raises(ValueError, match="not set"):
-        build_llm(Settings(llm_provider="groq"))
-    monkeypatch.setenv("GROQ_API_KEY", KEY)
-    settings = Settings(llm_provider="groq")
-    assert build_llm(settings).name == "groq"
+        build_llm(Settings(llm_provider=name))
+    monkeypatch.setenv(key, KEY)
+    settings = Settings(llm_provider=name)
+    assert build_llm(settings).name == name
     assert KEY not in repr(settings) and KEY not in settings.model_dump_json()
 
 
-def test_production_refuses_the_free_plan() -> None:
+@pytest.mark.parametrize("name", ["groq", "gemini"])
+def test_production_refuses_the_free_plan(name: Any) -> None:
     long = "x" * 40
     with pytest.raises(ValidationError, match="invented data"):
         Settings(
-            environment="production", llm_provider="groq", db_owner_password="", db_app_password=long,
+            environment="production", llm_provider=name, db_owner_password="", db_app_password=long,
             db_worker_password=long, db_platform_password=long, jwt_keys=f"a:{long}",
             enterprise_api_key=long, s3_secret_key=long,
         )  # fmt: skip

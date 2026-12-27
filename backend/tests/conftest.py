@@ -43,7 +43,7 @@ security._dummy_hash = security._hasher.hash("unused")
 
 def make_settings(db: str) -> Settings:
     index = int(WORKER.removeprefix("gw")) + 1
-    base = os.environ.get("APP_REDIS_URL", "redis://127.0.0.1:56379/0").rsplit("/", 1)[0]
+    base = os.environ.get("APP_REDIS_URL", "redis://127.0.0.1:26379/0").rsplit("/", 1)[0]
     return Settings(
         environment="test", db_name=db, redis_url=f"{base}/{index}", db_pool_size=5,
         retrieval_models="fake", s3_bucket="test",

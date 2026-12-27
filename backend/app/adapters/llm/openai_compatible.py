@@ -1,4 +1,5 @@
-"""Any service that speaks the OpenAI chat completions format. Used for Groq's free plan.
+"""Any service that speaks the OpenAI chat completions format. Used for the free plans of
+Groq and Google Gemini.
 
 Such services often cannot use tools and a fixed JSON format in the same request. When both are
 wanted, the final reply is one more tool, so the model must fill in the same fields. The pipeline
@@ -29,6 +30,7 @@ from app.adapters.llm.base import (
 
 REPLY = "send_reply"
 MAX_OUTPUT_TOKENS = 2000
+DAY_IS_USED_UP_S = 3600.0
 RATE_LIMIT_TRIES = 3
 _STOP: dict[str, StopReason] = {
     "stop": "end",
@@ -38,6 +40,8 @@ _STOP: dict[str, StopReason] = {
 }
 # The service noticed itself that the model wrote an invalid tool call or invalid JSON.
 _INVALID = {"tool_use_failed", "json_validate_failed"}
+# Google's documented placeholder for a tool call without the signature of the original reply.
+_NO_SIGNATURE = {"google": {"thought_signature": "skip_thought_signature_validator"}}
 
 
 @dataclass
@@ -62,6 +66,31 @@ def seconds(value: str | None) -> float | None:
     return sum(float(n) * size[unit] for n, unit in parts) if parts else None
 
 
+def _error(body: Any) -> dict[str, Any]:
+    """Groq sends {"error": {...}}. Gemini can send the same inside a list."""
+    if isinstance(body, list) and body:
+        body = body[0]
+    error = body.get("error") if isinstance(body, dict) else None
+    return error if isinstance(error, dict) else {}
+
+
+def _wait(header: str | None, error: dict[str, Any]) -> tuple[float, bool]:
+    """Seconds to wait after a 429, and whether the limit of the day is used up."""
+    listed = error.get("details")
+    details = [d for d in listed if isinstance(d, dict)] if isinstance(listed, list) else []
+    quotas = [
+        str(v.get("quotaId"))
+        for d in details
+        for v in (d.get("violations") or [])
+        if isinstance(v, dict)
+    ]
+    if error.get("code") == "quota_exceeded" or any("PerDay" in q for q in quotas):
+        return DAY_IS_USED_UP_S, True
+    named = [header, *(str(d["retryDelay"]) for d in details if d.get("retryDelay"))]
+    waits = [s for s in map(seconds, named) if s is not None]
+    return (max(waits) if waits else 5.0), False
+
+
 class OpenAICompatibleProvider:
     def __init__(
         self,
@@ -73,12 +102,13 @@ class OpenAICompatibleProvider:
         effort: str,
         timeout_s: float,
         max_wait_s: float,
+        max_output_tokens: int = MAX_OUTPUT_TOKENS,
         transport: httpx.AsyncBaseTransport | None = None,
     ) -> None:
         if not api_key.get_secret_value():
             raise ValueError(f"The API key for {name} is not set.")
         self.name, self._model, self._effort = name, model, effort
-        self._max_wait_s = max_wait_s
+        self._max_wait_s, self._max_output_tokens = max_wait_s, max_output_tokens
         self.limits = Limits()
         self._client = httpx.AsyncClient(
             base_url=base_url,
@@ -102,7 +132,7 @@ class OpenAICompatibleProvider:
     ) -> Completion:
         request: dict[str, Any] = {
             "model": self._model,
-            "max_completion_tokens": MAX_OUTPUT_TOKENS,
+            "max_completion_tokens": self._max_output_tokens,
             "reasoning_effort": self._effort,
             "messages": [{"role": "system", "content": system}, *_messages(messages)],
         }
@@ -137,25 +167,25 @@ class OpenAICompatibleProvider:
             left = r.headers.get("x-ratelimit-remaining-requests", "")
             if left.isdigit():
                 self.limits.requests_left_today = int(left)
+            try:
+                body = r.json()
+            except ValueError:
+                body = None
             if r.status_code == 429:
-                wait = seconds(r.headers.get("retry-after"))
-                wait = 5.0 if wait is None else wait
+                wait, day_is_used_up = _wait(r.headers.get("retry-after"), _error(body))
+                if day_is_used_up:
+                    self.limits.requests_left_today = 0
                 self.limits.retry_at = time.monotonic() + wait
                 if wait > self._max_wait_s or attempt == RATE_LIMIT_TRIES:
                     raise LLMError("rate_limited", True)
                 self.limits.waited_s += wait
                 await asyncio.sleep(wait)
                 continue
-            try:
-                body = r.json()
-            except ValueError:
-                body = None
             if r.status_code == 200 and isinstance(body, dict):
                 return body
             if r.status_code == 200:
                 raise LLMError("invalid_json", True)
-            error = body.get("error") if isinstance(body, dict) else None
-            if isinstance(error, dict) and error.get("code") in _INVALID:
+            if _error(body).get("code") in _INVALID:
                 return None
             raise LLMError(f"http_{r.status_code}", r.status_code >= 498)
         raise LLMError("rate_limited", True)
@@ -200,7 +230,11 @@ class OpenAICompatibleProvider:
                 calls.append((call, request))
         if calls:
             # A reply written before the results are known is worthless, so it is dropped.
-            raw = _assistant(text, [c for c, _ in calls])
+            kept = [c for c, _ in calls]
+            if reply and reply[0].get("extra_content") and not kept[0].get("extra_content"):
+                # Gemini signs only the first call, and that was the dropped reply.
+                kept[0] = {**kept[0], "extra_content": _NO_SIGNATURE}
+            raw = _assistant(text, kept)
             return Completion(text, "tool_use", model, tuple(r for _, r in calls), usage, raw)
         if reply:
             return Completion(reply[1], "end", model, usage=usage, raw=_assistant(text, [reply[0]]))
@@ -217,6 +251,8 @@ def _assistant(text: str, calls: list[dict[str, Any]]) -> dict[str, Any]:
         {
             "id": c["id"], "type": "function",
             "function": {k: c["function"][k] for k in ("name", "arguments")},
+            # Gemini refuses a tool call that comes back without its signature.
+            **({"extra_content": c["extra_content"]} if c.get("extra_content") else {}),
         }
         for c in calls
     ]  # fmt: skip

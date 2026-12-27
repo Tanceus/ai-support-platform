@@ -38,6 +38,19 @@ def build_llm(settings: Settings) -> LLMProvider:
             timeout_s=settings.llm_timeout_s,
             max_wait_s=settings.llm_max_wait_s,
         )
+    if settings.llm_provider == "gemini":
+        from app.adapters.llm.openai_compatible import OpenAICompatibleProvider
+
+        return OpenAICompatibleProvider(
+            "gemini",
+            settings.gemini_base_url,
+            settings.gemini_api_key,
+            settings.gemini_model,
+            effort=settings.llm_effort,
+            timeout_s=settings.llm_timeout_s,
+            max_wait_s=settings.llm_max_wait_s,
+            max_output_tokens=8000,  # its thinking counts towards this limit
+        )
     from app.adapters.llm.claude import ClaudeProvider
 
     return ClaudeProvider(settings)
