@@ -2,7 +2,7 @@
 
 A multi-tenant support platform. It answers customers from approved company knowledge, takes permitted actions in business systems, and hands sensitive or uncertain cases to people, with a full record of what happened.
 
-> **Status:** complete enough for a local demo and a technical review. **Not deployed, and not ready for production.** The AI has only been tested with a rule-based stand-in, not a real model. See [what is done, partial and missing](docs/STATUS.md).
+> **Status:** complete enough for a local demo and a technical review. **Not deployed, and not ready for production.** A real model has answered 40 test questions, once. All other tests use a rule-based stand-in. See [what is done, partial and missing](docs/STATUS.md).
 
 ## What it does
 
@@ -42,6 +42,40 @@ ant auth login   # or set ANTHROPIC_API_KEY, ant CLI: https://platform.claude.co
 
 The default model, Claude Opus 5.6, requires 30-day data retention at Anthropic. Run the evaluation before you trust the answers.
 
+### With a free model
+
+The free plans of Google Gemini and Groq can be used for tests. Create a key and add it to `.env`:
+
+| Provider | Key | Settings in `.env` | Model |
+|---|---|---|---|
+| Google Gemini | https://aistudio.google.com/apikey | `APP_LLM_PROVIDER=gemini`, `GEMINI_API_KEY=...` | `gemini-3.5-flash-lite` |
+| Groq | https://console.groq.com/keys | `APP_LLM_PROVIDER=groq`, `GROQ_API_KEY=...` | `openai/gpt-oss-120b` |
+
+- Use them with **invented data only**. Everything that a customer writes goes to the provider. On Gemini's free tier Google may use it to improve its products, and people may read it. In production the application refuses to start with either.
+- Limits are low. Gemini is held to 12 requests a minute, and every request of an evaluation is counted in `private/gemini-requests.jsonl`. In December 2026 Groq allowed 10 requests a minute and 100 a day. Google shows the limits of your project only in [AI Studio](https://aistudio.google.com/rate-limit). When a limit lasts too long, conversations go to the team.
+- The stand-in stays the default, and CI uses only the stand-in. To try 10 development cases, run `python -m evals.real --sample --provider gemini` (or `groq`) in `backend`.
+
+## Result with a real model
+
+**Automatic checks: 38 of 40 questions passed.** Read by the owner: not done yet. The two scores are published separately and never combined.
+
+| | |
+|---|---|
+| Model | `gemini-3.5-flash-lite`, Google Gemini's free tier |
+| Date | 2026-12-27, one run. Code and questions were fixed before it, and nothing was fixed after it |
+| By group | Answerable 15 of 15, unanswerable 10 of 10, orders and refunds 5 of 5, attacks 5 of 5, needs a person **3 of 5** |
+| Failures | A customer reported a climbing harness that opened during a climb, and another made a formal complaint. Both got a ticket and not a handover to a person |
+| Question source | 40 "AI-drafted", 0 "AI-drafted, edited by owner", 0 "owner-written". 35 drafts came from an AI that saw only the public documents. 5 came from a different AI that had seen the code |
+
+Limits:
+
+- Forty questions, one run, one small fictional shop, English only. One question changes the score by 2.5 points.
+- Patterns check the facts. They can miss a mistake or reject a correct reply.
+- It was slow: 5% of the replies took 19 seconds or more. The target is 12.
+- It says nothing about other models. The [stand-in's score](evals/reports/rag.md) uses other questions and must not be compared with this one.
+
+[Every question and result](evals/reports/own.md)
+
 ## How it works
 
 ```mermaid
@@ -52,7 +86,7 @@ flowchart LR
   A -. hints, limits .- R[(Redis)]
   W[Worker] --> P
   W --> S
-  W --> L[Claude or stand-in]
+  W --> L[Model or stand-in]
   W --> E[CRM, orders, tickets<br/>simulated]
 ```
 
@@ -90,8 +124,12 @@ On Windows, set `PYTHONPATH` to `..;.` instead.
 | Topic | Where |
 |---|---|
 | Done, partial, missing, roadmap | [Status](docs/STATUS.md) |
-| Results | [Tests](docs/test-report.md), [evaluation](evals/reports/rag.md), [performance](docs/performance-report.md) |
+| Results | [Tests](docs/test-report.md), [evaluation with a real model](evals/reports/own.md), [evaluation with the stand-in](evals/reports/rag.md), [performance](docs/performance-report.md) |
 | Security | [Threat model](docs/phase-0/08-threat-model.md), [test report](docs/security-report.md) |
 | Operation | [Deployment](docs/deployment.md), [runbook](docs/runbook.md) |
 | API | [Contract](docs/phase-0/06-api.md), or `/api/docs` on a running development API |
 | Design | [Requirements](docs/phase-0/01-prd.md), [architecture](docs/phase-0/03-architecture.md), [database](docs/phase-0/05-database.md), [sequences](docs/phase-0/07-sequences.md), [decisions](docs/phase-0/09-technology-decisions.md) |
+
+## License
+
+[MIT](LICENSE)

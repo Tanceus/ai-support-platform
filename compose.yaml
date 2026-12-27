@@ -4,6 +4,7 @@ name: support-platform
 # docker compose --profile app up -d --build        everything, at http://localhost:8088
 # docker compose --profile app --profile monitoring up -d
 # Host ports are bound to localhost only.
+# They stay below 49152, because Windows reserves changing ranges above it.
 
 x-settings: &settings
   APP_ENVIRONMENT: ${APP_ENVIRONMENT:-development}
@@ -25,6 +26,8 @@ x-settings: &settings
   APP_ALLOWED_ORIGINS: ${APP_ALLOWED_ORIGINS:-["http://localhost:8088"]}
   APP_LLM_PROVIDER: ${APP_LLM_PROVIDER:-mock}
   ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:-}
+  GROQ_API_KEY: ${GROQ_API_KEY:-}
+  GEMINI_API_KEY: ${GEMINI_API_KEY:-}
 
 x-backend: &backend
   build: { context: ., dockerfile: deploy/backend.Dockerfile }
@@ -42,7 +45,7 @@ services:
     environment:
       POSTGRES_DB: support
       POSTGRES_PASSWORD: ${APP_DB_OWNER_PASSWORD:-dev-owner}
-    ports: ["127.0.0.1:55432:5432"]
+    ports: ["127.0.0.1:25432:5432"]
     volumes: ["pgdata:/var/lib/postgresql"]
     healthcheck:
       test: ["CMD", "pg_isready", "-U", "postgres", "-d", "support", "-h", "127.0.0.1"]
@@ -53,7 +56,7 @@ services:
   redis:
     image: redis:7-alpine
     command: ["redis-server", "--save", "", "--appendonly", "no", "--maxmemory", "128mb", "--maxmemory-policy", "allkeys-lru"]
-    ports: ["127.0.0.1:56379:6379"]
+    ports: ["127.0.0.1:26379:6379"]
     healthcheck:
       test: ["CMD", "redis-cli", "ping"]
       interval: 3s
@@ -63,7 +66,7 @@ services:
   storage:
     image: chrislusf/seaweedfs:4.59
     command: ["server", "-dir=/data", "-s3", "-s3.port=8333", "-s3.config=/etc/s3.json", "-volume.max=40", "-master.volumeSizeLimitMB=256", "-ip.bind=0.0.0.0"]
-    ports: ["127.0.0.1:58333:8333"]
+    ports: ["127.0.0.1:28333:8333"]
     volumes:
       - storage:/data
       - ./deploy/s3.json:/etc/s3.json:ro
@@ -91,7 +94,7 @@ services:
     profiles: [app]
     environment: { SIM_API_KEY: "${APP_ENTERPRISE_API_KEY:-dev-simulator-key}" }
     command: ["uvicorn", "simulator.main:app", "--host", "0.0.0.0", "--port", "58400", "--no-access-log"]
-    ports: ["127.0.0.1:58400:58400"]
+    ports: ["127.0.0.1:28400:58400"]
     healthcheck: { test: ["CMD", "python", "-c", "import socket; socket.create_connection(('127.0.0.1', 58400), 2)"], interval: 5s, retries: 20 }
     mem_limit: 192m
 

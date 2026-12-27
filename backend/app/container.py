@@ -26,6 +26,32 @@ from app.modules.tools.executor import ToolExecutor
 def build_llm(settings: Settings) -> LLMProvider:
     if settings.llm_provider == "mock":
         return MockProvider(settings.mock_llm_delay_s)
+    if settings.llm_provider == "groq":
+        from app.adapters.llm.openai_compatible import OpenAICompatibleProvider
+
+        return OpenAICompatibleProvider(
+            "groq",
+            settings.groq_base_url,
+            settings.groq_api_key,
+            settings.groq_model,
+            effort=settings.llm_effort,
+            timeout_s=settings.llm_timeout_s,
+            max_wait_s=settings.llm_max_wait_s,
+        )
+    if settings.llm_provider == "gemini":
+        from app.adapters.llm.openai_compatible import OpenAICompatibleProvider
+
+        return OpenAICompatibleProvider(
+            "gemini",
+            settings.gemini_base_url,
+            settings.gemini_api_key,
+            settings.gemini_model,
+            effort=settings.llm_effort,
+            timeout_s=settings.llm_timeout_s,
+            max_wait_s=settings.llm_max_wait_s,
+            max_output_tokens=8000,  # its thinking counts towards this limit
+            per_minute=settings.gemini_requests_per_minute,
+        )
     from app.adapters.llm.claude import ClaudeProvider
 
     return ClaudeProvider(settings)

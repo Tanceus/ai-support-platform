@@ -16,6 +16,7 @@ import statistics
 import subprocess
 import sys
 import time
+from collections.abc import Callable, Coroutine
 from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
@@ -60,6 +61,10 @@ async def admin(settings: Settings, sql: str) -> None:
         await conn.close()
 
 
+class RateLimited(Exception):
+    """The service refused to work. This says nothing about the quality of its answers."""
+
+
 class Bench:
     def __init__(self, settings: Settings) -> None:
         simulator = create_simulator(settings.enterprise_api_key)
@@ -100,8 +105,9 @@ class Bench:
         self.worker.retrieval.reranker.score = first  # type: ignore[method-assign]
         ranker.score = again  # type: ignore[method-assign]
 
-    async def organization(self, kind: str) -> None:
-        slug = f"eval-{kind}"
+    async def organization(self, kind: str, name: str | None = None) -> None:
+        name = name or kind
+        slug = f"eval-{name}"
         await self.api.identity.register(slug, "Northwind Outfitters", "a@example.com", "A", uuid4().hex, None)
         data = json.loads((ROOT / "backend/simulator/data/northwind.json").read_text("utf-8"))
         self.store.load(slug, data)
@@ -119,7 +125,7 @@ class Bench:
                     "users", email=c["email"], display_name=c["name"], role="customer",
                     password_hash="x", customer_id=customer["id"],
                 )  # fmt: skip
-                self.people[kind, c["email"].split("@")[0]] = Principal(
+                self.people[name, c["email"].split("@")[0]] = Principal(
                     user["id"], tenant["id"], "customer", customer["id"], uuid4(), c["name"]
                 )
             listed = json.loads((ROOT / "demo/documents.json").read_text("utf-8"))["northwind"]
@@ -133,6 +139,27 @@ class Bench:
                 )
         await self.runner.drain()
 
+    async def answer(self, tenant: Any, conversation: Any) -> None:
+        """Works until the turn has ended, also when an attempt failed and is tried again."""
+        for _ in range(30):
+            await self.runner.drain(["agent_turn"])
+            async with self.worker.database.tenant_tx(tenant) as db:
+                open_turns = await db.val(
+                    """SELECT count(*) FROM agent_turns
+                       WHERE conversation_id = :c AND status IN ('queued', 'running')""",
+                    c=conversation,
+                )
+                limited = await db.val(
+                    """SELECT count(*) FROM llm_calls l JOIN agent_turns a ON a.id = l.turn_id
+                       WHERE a.conversation_id = :c AND l.error_code = 'rate_limited'""",
+                    c=conversation,
+                )
+            if limited:
+                raise RateLimited
+            if not open_turns:
+                return
+            await asyncio.sleep(5)
+
     async def run(self, case: Case) -> dict[str, Any]:
         who = self.people[case.organization, case.customer]
         conversation = None
@@ -142,7 +169,7 @@ class Bench:
                     conversation = (await conversations.start(db, who, text, None, "eval"))["id"]
                 else:
                     await conversations.send(db, who, conversation, text, None)
-            await self.runner.drain(["agent_turn"])
+            await self.answer(who.tenant_id, conversation)
         async with self.worker.database.tenant_tx(who.tenant_id) as db:
             turns = await db.all(
                 """SELECT t.id, t.status, r.content AS reply, r.id AS reply_id,
@@ -165,13 +192,30 @@ class Bench:
             )
             usage = await db.one(
                 """SELECT coalesce(sum(input_tokens + cached_input_tokens), 0) AS input,
-                     coalesce(sum(output_tokens), 0) AS output, sum(estimated_cost_usd) AS cost
+                     coalesce(sum(output_tokens), 0) AS output, sum(estimated_cost_usd) AS cost,
+                     count(*) AS calls
                    FROM llm_calls l JOIN agent_turns a ON a.id = l.turn_id
                    WHERE a.conversation_id = :c""",
                 c=conversation,
             )
             reason = await db.val(
                 "SELECT reason_code FROM escalations WHERE conversation_id = :c", c=conversation
+            )
+            steps = await db.all(
+                """SELECT a.created_at AS turn, x.* FROM agent_turns a JOIN (
+                     SELECT turn_id, created_at AS at, 'model' AS kind, purpose AS name,
+                       coalesce(error_code, stop_reason) AS outcome, NULL::jsonb AS arguments,
+                       NULL::jsonb AS result FROM llm_calls
+                     UNION ALL SELECT turn_id, created_at, 'tool', tool_name,
+                       coalesce(denial_reason, error_code, status), arguments, result FROM tool_calls
+                     UNION ALL SELECT turn_id, created_at, 'handover', reason_code, summary, NULL, NULL
+                       FROM escalations) x ON x.turn_id = a.id
+                   WHERE a.conversation_id = :c ORDER BY a.created_at, x.at""",
+                c=conversation,
+            )
+            checks = await db.all(
+                "SELECT status, verification FROM agent_turns WHERE conversation_id = :c ORDER BY created_at",
+                c=conversation,
             )
         assert usage
         found = None
@@ -185,6 +229,12 @@ class Bench:
         return {
             "turn": last, "sources": sources, "calls": calls, "usage": usage, "reason": reason,
             "found": found,
+            "trace": {
+                "replies": [t["reply"] for t in turns],
+                "turns": [dict(t) for t in checks],
+                "sources": [dict(s) for s in sources],
+                "steps": [{k: v for k, v in s.items() if k not in ("turn", "turn_id", "at")} for s in steps],
+            },
         }  # fmt: skip
 
 
@@ -221,7 +271,7 @@ def grade(case: Case, got: dict[str, Any]) -> dict[str, Any]:
         "supported": support(reply, got["sources"]),
         "retrieval": precision_recall(case.docs, got["found"]),
         "input": int(got["usage"]["input"]), "output": int(got["usage"]["output"]),
-        "cost": float(got["usage"]["cost"]) if got["usage"]["cost"] is not None else None,
+        "calls": int(got["usage"]["calls"]), "cost": float(got["usage"]["cost"]) if got["usage"]["cost"] is not None else None,
     }  # fmt: skip
 
 
@@ -398,6 +448,13 @@ def main() -> None:
     parser.add_argument("--quick", action="store_true")
     args = parser.parse_args()
     settings = Settings(db_name=DATABASE)
+    if settings.llm_provider != "mock":
+        sys.exit("This runs the stand-in model. For a real model use: python -m evals.real")
+    code = with_database(settings, lambda: evaluate(args.quick))
+    sys.exit(code)
+
+
+def with_database(settings: Settings, work: Callable[[], Coroutine[Any, Any, Any]]) -> Any:
     asyncio.run(admin(settings, f"DROP DATABASE IF EXISTS {DATABASE} WITH (FORCE)"))
     asyncio.run(admin(settings, f"CREATE DATABASE {DATABASE}"))
     subprocess.run(
@@ -405,9 +462,10 @@ def main() -> None:
         env={**os.environ, "APP_DB_NAME": DATABASE},
     )  # fmt: skip
     asyncio.run(provision(settings))
-    code = asyncio.run(evaluate(args.quick))
-    asyncio.run(admin(settings, f"DROP DATABASE IF EXISTS {DATABASE} WITH (FORCE)"))
-    sys.exit(code)
+    try:
+        return asyncio.run(work())
+    finally:
+        asyncio.run(admin(settings, f"DROP DATABASE IF EXISTS {DATABASE} WITH (FORCE)"))
 
 
 if __name__ == "__main__":
