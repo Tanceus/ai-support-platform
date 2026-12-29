@@ -12,6 +12,26 @@ A multi-tenant support platform. It answers customers from approved company know
 - **Managers and administrators** maintain documents, people and settings, and see analytics and the audit log.
 - **Organizations** are separated in the database itself, not only in the application.
 
+## Screenshots
+
+From the running app, with demo data. The shop and the people are invented, and the replies come from the rule-based stand-in, not a real model.
+
+**A customer asks.** The numbers next to a sentence open its source. The late order gets a ticket.
+
+![Customer chat: the assistant reports a late order, creates a ticket and answers a question about returns with a source](docs/images/customer-chat.png)
+
+**A person takes over.** A dangerous product goes to the team as urgent. The agent sees the reason, the customer and the orders.
+
+![Support desk: a report of a climbing harness that came open, handed over as urgent for the reason "Safety or legal"](docs/images/handover.png)
+
+**A person decides about money.** The AI can only request a refund.
+
+![Refund request of 89 dollars from the AI assistant, with the policy and the buttons Reject and Approve](docs/images/refund-approval.png)
+
+**Analytics.** Demo conversations are kept apart from real ones.
+
+![Analytics page showing rates and conversations per day for the demo data](docs/images/analytics.png)
+
 ## Start it
 
 You need Docker with about 5 GB of free memory. No cloud account or AI key is needed.
