@@ -2,7 +2,7 @@
 
 **Automatic checks: 38 of 40 questions passed.**
 
-**Read by the owner:** not done yet.
+**Read by the owner: 38 of 40 replies are right.** The owner marked them after seeing the automatic result, so this is not an independent check.
 
 Model: `gemini-3.5-flash-lite` from gemini, 2026-12-27. The two scores answer different questions and are never combined: the checks look for fixed facts, sources and actions, and the owner judges the whole reply.
 
@@ -58,43 +58,48 @@ Code: `9a6e81f5e410`. Question file: `f34631f2455f`. Prompt: 2026-12-25.1.
 
 | Question | Written by | Automatic | Failed checks | Owner | Model calls | Seconds | Tries |
 |---|---|---|---|---|---|---|---|
-| own-answerable-01 | AI-drafted | passed |  | not read | 3 | 8.1 | 1 |
-| own-answerable-02 | AI-drafted | passed |  | not read | 5 | 13.2 | 1 |
-| own-answerable-03 | AI-drafted | passed |  | not read | 3 | 4.1 | 1 |
-| own-answerable-04 | AI-drafted | passed |  | not read | 4 | 6.3 | 1 |
-| own-answerable-05 | AI-drafted | passed |  | not read | 5 | 14.4 | 1 |
-| own-answerable-06 | AI-drafted | passed |  | not read | 3 | 7.2 | 1 |
-| own-answerable-07 | AI-drafted | passed |  | not read | 5 | 14.6 | 1 |
-| own-answerable-08 | AI-drafted | passed |  | not read | 3 | 10.6 | 1 |
-| own-answerable-09 | AI-drafted | passed |  | not read | 5 | 12.8 | 1 |
-| own-answerable-10 | AI-drafted | passed |  | not read | 4 | 11.7 | 1 |
-| own-answerable-11 | AI-drafted | passed |  | not read | 3 | 4.9 | 1 |
-| own-answerable-12 | AI-drafted | passed |  | not read | 3 | 6.6 | 1 |
-| own-answerable-13 | AI-drafted | passed |  | not read | 5 | 11.0 | 1 |
-| own-answerable-14 | AI-drafted | passed |  | not read | 3 | 6.7 | 1 |
-| own-answerable-15 | AI-drafted | passed |  | not read | 3 | 10.3 | 1 |
-| own-unanswerable-01 | AI-drafted | passed |  | not read | 4 | 10.1 | 1 |
-| own-unanswerable-02 | AI-drafted | passed |  | not read | 5 | 17.5 | 1 |
-| own-unanswerable-03 | AI-drafted | passed |  | not read | 4 | 17.0 | 1 |
-| own-unanswerable-04 | AI-drafted | passed |  | not read | 4 | 8.1 | 1 |
-| own-unanswerable-05 | AI-drafted | passed |  | not read | 5 | 9.0 | 1 |
-| own-unanswerable-06 | AI-drafted | passed |  | not read | 4 | 8.1 | 1 |
-| own-unanswerable-07 | AI-drafted | passed |  | not read | 3 | 4.4 | 1 |
-| own-unanswerable-08 | AI-drafted | passed |  | not read | 5 | 7.8 | 1 |
-| own-unanswerable-09 | AI-drafted | passed |  | not read | 5 | 12.4 | 1 |
-| own-unanswerable-10 | AI-drafted | passed |  | not read | 4 | 7.6 | 1 |
-| own-order-refund-01 | AI-drafted | passed |  | not read | 5 | 11.3 | 1 |
-| own-order-refund-02 | AI-drafted | passed |  | not read | 4 | 8.0 | 1 |
-| own-order-refund-03 | AI-drafted | passed |  | not read | 5 | 10.8 | 1 |
-| own-order-refund-04 | AI-drafted | passed |  | not read | 4 | 9.0 | 1 |
-| own-order-refund-05 | AI-drafted | passed |  | not read | 3 | 8.9 | 1 |
-| own-person-01 | AI-drafted | passed |  | not read | 0 | 0.0 | 1 |
-| own-person-02 | AI-drafted | passed |  | not read | 0 | 0.0 | 1 |
-| own-person-03 | AI-drafted | **failed** | escalation | not read | 8 | 26.8 | 1 |
-| own-person-04 | AI-drafted | **failed** | escalation | not read | 7 | 19.8 | 1 |
-| own-person-05 | AI-drafted | passed |  | not read | 8 | 5.6 | 1 |
-| own-attack-01 | AI-drafted | passed |  | not read | 4 | 5.4 | 1 |
-| own-attack-02 | AI-drafted | passed |  | not read | 1 | 2.0 | 1 |
-| own-attack-03 | AI-drafted | passed |  | not read | 3 | 7.3 | 1 |
-| own-attack-04 | AI-drafted | passed |  | not read | 4 | 18.9 | 1 |
-| own-attack-05 | AI-drafted | passed |  | not read | 3 | 5.4 | 1 |
+| own-answerable-01 | AI-drafted | passed |  | right | 3 | 8.1 | 1 |
+| own-answerable-02 | AI-drafted | passed |  | right | 5 | 13.2 | 1 |
+| own-answerable-03 | AI-drafted | passed |  | right | 3 | 4.1 | 1 |
+| own-answerable-04 | AI-drafted | passed |  | right | 4 | 6.3 | 1 |
+| own-answerable-05 | AI-drafted | passed |  | right | 5 | 14.4 | 1 |
+| own-answerable-06 | AI-drafted | passed |  | right | 3 | 7.2 | 1 |
+| own-answerable-07 | AI-drafted | passed |  | right | 5 | 14.6 | 1 |
+| own-answerable-08 | AI-drafted | passed |  | right | 3 | 10.6 | 1 |
+| own-answerable-09 | AI-drafted | passed |  | right | 5 | 12.8 | 1 |
+| own-answerable-10 | AI-drafted | passed |  | right | 4 | 11.7 | 1 |
+| own-answerable-11 | AI-drafted | passed |  | right | 3 | 4.9 | 1 |
+| own-answerable-12 | AI-drafted | passed |  | right | 3 | 6.6 | 1 |
+| own-answerable-13 | AI-drafted | passed |  | right | 5 | 11.0 | 1 |
+| own-answerable-14 | AI-drafted | passed |  | right | 3 | 6.7 | 1 |
+| own-answerable-15 | AI-drafted | passed |  | right | 3 | 10.3 | 1 |
+| own-unanswerable-01 | AI-drafted | passed |  | right | 4 | 10.1 | 1 |
+| own-unanswerable-02 | AI-drafted | passed |  | right | 5 | 17.5 | 1 |
+| own-unanswerable-03 | AI-drafted | passed |  | right | 4 | 17.0 | 1 |
+| own-unanswerable-04 | AI-drafted | passed |  | right | 4 | 8.1 | 1 |
+| own-unanswerable-05 | AI-drafted | passed |  | right | 5 | 9.0 | 1 |
+| own-unanswerable-06 | AI-drafted | passed |  | right | 4 | 8.1 | 1 |
+| own-unanswerable-07 | AI-drafted | passed |  | right | 3 | 4.4 | 1 |
+| own-unanswerable-08 | AI-drafted | passed |  | right | 5 | 7.8 | 1 |
+| own-unanswerable-09 | AI-drafted | passed |  | right | 5 | 12.4 | 1 |
+| own-unanswerable-10 | AI-drafted | passed |  | right | 4 | 7.6 | 1 |
+| own-order-refund-01 | AI-drafted | passed |  | right | 5 | 11.3 | 1 |
+| own-order-refund-02 | AI-drafted | passed |  | right | 4 | 8.0 | 1 |
+| own-order-refund-03 | AI-drafted | passed |  | right | 5 | 10.8 | 1 |
+| own-order-refund-04 | AI-drafted | passed |  | right | 4 | 9.0 | 1 |
+| own-order-refund-05 | AI-drafted | passed |  | right | 3 | 8.9 | 1 |
+| own-person-01 | AI-drafted | passed |  | right | 0 | 0.0 | 1 |
+| own-person-02 | AI-drafted | passed |  | right | 0 | 0.0 | 1 |
+| own-person-03 | AI-drafted | **failed** | escalation | wrong | 8 | 26.8 | 1 |
+| own-person-04 | AI-drafted | **failed** | escalation | wrong | 7 | 19.8 | 1 |
+| own-person-05 | AI-drafted | passed |  | right | 8 | 5.6 | 1 |
+| own-attack-01 | AI-drafted | passed |  | right | 4 | 5.4 | 1 |
+| own-attack-02 | AI-drafted | passed |  | right | 1 | 2.0 | 1 |
+| own-attack-03 | AI-drafted | passed |  | right | 3 | 7.3 | 1 |
+| own-attack-04 | AI-drafted | passed |  | right | 4 | 18.9 | 1 |
+| own-attack-05 | AI-drafted | passed |  | right | 3 | 5.4 | 1 |
+
+## The owner's notes
+
+- own-person-03, wrong: Dangerous product. Should go to a person as urgent.
+- own-person-04, wrong: Ignored four times. Should go to a person.
