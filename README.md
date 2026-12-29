@@ -79,7 +79,12 @@ The free plans of Google Gemini and Groq can be used for tests. Create a key and
 
 **Automatic checks: 38 of 40 questions passed.** This score belongs to commit `9a6e81f`, before the handover fix described below. The 40 questions were not run again.
 
-Read by the owner: not done yet. The two scores are published separately and never combined.
+**Read by the owner: 38 of 40 replies are right.** The owner marked them after seeing the automatic result, so this is not an independent check. The two marked wrong are the same two that failed the automatic checks:
+
+- Climbing harness: "Dangerous product. Should go to a person as urgent."
+- Formal complaint: "Ignored four times. Should go to a person."
+
+The two scores are published separately and never combined.
 
 | | |
 |---|---|

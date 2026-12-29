@@ -278,7 +278,10 @@ def write_page(report: dict[str, Any]) -> None:
     elif len(marks) < len(results):
         own = f"**Read by the owner:** not finished, {len(marks)} of {len(results)} replies read."
     else:
-        own = f"**Read by the owner: {right} of {len(results)} replies are right.**"
+        own = (
+            f"**Read by the owner: {right} of {len(results)} replies are right.** "
+            "The owner marked them after seeing the automatic result, so this is not an independent check."
+        )
     coded = [r["id"] for r in results if r["id"] in own_cases.SAW_THE_CODE]
     apart = [r for r in results if r["id"] in marks and (marks[r["id"]] == "right") != r["passed"]]
     lines = [
@@ -313,9 +316,12 @@ def write_page(report: dict[str, Any]) -> None:
         *[f"| {r['id']} | {r['source']} | {'passed' if r['passed'] else '**failed**'} | "
           f"{', '.join(k.replace('_', ' ') for k, ok in r['checks'].items() if not ok)} | {marks.get(r['id'], 'not read')} | {r['calls']} | "
           f"{r['seconds']:.1f} | {r['attempts']} |" for r in results], "",
+        *(["## The owner's notes", "", *[
+            f"- {r['id']}, {marks[r['id']]}: {review[r['id']]['note'].strip()}" for r in results
+            if r["id"] in marks and review[r["id"]]["note"].strip()], ""]
+          if any(v["mark"] and v["note"].strip() for v in review.values()) else []),
         *(["## Where the two differ", "", *[
-            f"- {r['id']}: automatic {'passed' if r['passed'] else 'failed'}, owner {marks[r['id']]}. "
-            f"{review[r['id']]['note']}".rstrip() for r in apart], ""] if apart else []),
+            f"- {r['id']}: automatic {'passed' if r['passed'] else 'failed'}, owner {marks[r['id']]}." for r in apart], ""] if apart else []),
     ]  # fmt: skip
     (REPORTS / "own.md").write_text("\n".join(lines), "utf-8", newline="\n")
 

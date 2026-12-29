@@ -151,7 +151,7 @@ def test_the_report_names_who_wrote_each_question(run_once: Any, tmp_path: Path)
     run_once.write_page(report)
     assert "not finished, 39 of 40" in (tmp_path / "own.md").read_text("utf-8")
     marked = review.replace('mark = ""', 'mark = "right"', 39).replace(
-        'mark = ""', 'mark = "wrong"'
+        'mark = ""\nnote = ""', 'mark = "wrong"\nnote = "No handover."'
     )
     run_once.REVIEW.write_text(marked, "utf-8")
     run_once.write_page(report)
@@ -160,6 +160,8 @@ def test_the_report_names_who_wrote_each_question(run_once: Any, tmp_path: Path)
     assert (
         "39 of 40 replies are right" in text and text.count("automatic failed, owner right") == 39
     )
+    assert "after seeing the automatic result" in text
+    assert text.count(", wrong: No handover.") == 1
     run_once.start_review(report["results"])
     assert run_once.REVIEW.read_text("utf-8") == marked  # never overwritten
     run_once.REVIEW.write_text(review.replace('mark = ""', 'mark = "good"', 1), "utf-8")
