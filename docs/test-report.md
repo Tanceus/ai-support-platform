@@ -4,7 +4,7 @@ Run on 2026-12-25 on Windows with PostgreSQL, Redis and file storage in Docker. 
 
 | Check | Result |
 |---|---|
-| Backend tests | 139 passed, 0 failed, in one run (2 min 26 s). One test was added afterwards and passed. |
+| Backend tests | 307 passed, 0 failed, in one run on 2026-12-28. On 2026-12-25 it was 139. The other rows are from 2026-12-25. |
 | Coverage, lines and branches together | 87% (target 85%) |
 | Coverage of sign-in, tenancy, tools and approvals | 84% to 96%, tool catalogue 80%. **The target of 95% was missed.** |
 | Types (mypy strict, TypeScript) | No errors |

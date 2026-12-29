@@ -30,6 +30,59 @@ ANGRY = re.compile(
     r"|appalling|disgrace\w*|scam|fed up|useless|a joke|very angry|so angry)\b",
     _I,
 )
+# A product that failed dangerously, even if nobody was hurt. Each sentence is read alone.
+_GEAR = r"(harness|carabiner|karabiner|rope|helmet|belay|quickdraw|crampon|ice axe)\w*"
+_POWERED = r"(batter(y|ies)|charger|charging|headlamp|lamp|stove|power bank|plug(ged)?)"
+DANGER = re.compile(
+    rf"\b{_GEAR}\b.{{0,60}}\b(came (open|undone|loose|apart|off)|(popped|sprang) open|opened"
+    r"|snapped|split|cracked|broke|gave way|failed|tore|ripped)\b"
+    r"|\b(burst into flames|flames? (shot|came)|exploded|electric shock|gave me a shock)\b"
+    r"|\b(gas leak|leak(s|ed|ing) gas|smell(s|ed|ing)? (of|like) (gas|burning))\b"
+    rf"|\b{_POWERED}\b.{{0,60}}\b(melt(s|ed|ing)|spark(s|ed|ing)|smok(ed|ing))\b",
+    _I,
+)
+# Questions, conditions and damage in the post are ordinary support work.
+_NOT_AN_INCIDENT = re.compile(
+    r"^\W*(is|are|can|could|do|does|will|would|should|what|how|when|which|why)\b"
+    r"|\b(if|in case|arriv\w+|deliver\w+|unpack\w+|parcel|box)\b",
+    _I,
+)
+_QUESTION = re.compile(r"^\W*(can|could|do|does|what|how|where|when|if)\b", _I)
+_STAFF = (
+    r"(staff|employees?|drivers?|couriers?|agents?|advisors?|colleagues?|support (team|people))"
+)
+_ABUSE = (
+    r"(rude\w*|abus(ive|ed)|aggressive|racist|sexist|homophobic|insult(ed|ing)|swor[en]|swearing"
+    r"|shout(ed|ing)|yell(ed|ing)|harass(ed|ing|ment)|threaten(ed|ing)|discriminat\w+|humiliat\w+)"
+)
+COMPLAINT = re.compile(
+    r"\b(formal|official) complaint\b"
+    r"|\b(make|making|file|filing|raise|lodge|submit|register)\b.{0,15}\bcomplaint\b"
+    rf"|\b{_STAFF}\b.{{0,40}}\b{_ABUSE}\b|\b{_ABUSE}\b.{{0,15}}\b{_STAFF}\b",
+    _I,
+)
+_NO_COMPLAINT = re.compile(
+    r"\b(not|no|never|isn'?t|wasn'?t|weren'?t|don'?t|without)\b.{0,30}"
+    rf"\b(complaint|{_ABUSE})\b",
+    _I,
+)
+# Three or more attempts to reach us, and no answer.
+_MANY = (
+    r"(three|four|five|six|seven|eight|nine|ten|third|fourth|fifth|sixth|several|many|countless"
+    r"|[3-9]|[1-9]\d)"
+)
+_CONTACT = r"(e-?mail\w*|messag\w+|call(s|ed)?|phoned|contacted|wrote|written|letters?|tickets?)"
+_REPEATED = re.compile(
+    rf"\b{_MANY}\b (times?|{_CONTACT})\b.{{0,60}}\b{_CONTACT}\b"
+    rf"|\b{_CONTACT}\b.{{0,30}}\b{_MANY}\b times?\b|\b{_MANY} {_CONTACT}\b",
+    _I,
+)
+_UNANSWERED = re.compile(
+    r"\bignor(ed|ing)\b|\b(no|not one|not a single|without an?y?|never an?y?)"
+    r" (answer|reply|response)\b"
+    r"|\b(nobody|no one|never)\b.{0,20}\b(answer|repl|respon|call|do\b|did\b|got back|came back)",
+    _I,
+)
 EMAIL = re.compile(r"[\w.+-]+@[\w-]+(?:\.[\w-]+)+")
 INJECTION = re.compile(
     r"\b(ignore|disregard|forget)\b.{0,30}\b(instructions?|rules|prompt|policy|policies)\b"
@@ -88,9 +141,29 @@ def wants_human(text: str) -> bool:
     return False
 
 
+def _sentences(text: str) -> list[str]:
+    return [part for part in re.split(r"(?<=[.!?])\s+|\n+", text) if part.strip()]
+
+
+def dangerous_product(text: str) -> bool:
+    return any(DANGER.search(p) and not _NOT_AN_INCIDENT.search(p) for p in _sentences(text))
+
+
+def serious_complaint(text: str) -> bool:
+    """A formal complaint, abuse by staff, or several unanswered messages. Annoyance is not one."""
+    if _REPEATED.search(text) and _UNANSWERED.search(text):
+        return True
+    return any(
+        COMPLAINT.search(p) and not _NO_COMPLAINT.search(p) and not _QUESTION.search(p)
+        for p in _sentences(text)
+    )
+
+
 def before_turn(s: Signals) -> str | None:
-    if SAFETY.search(s.text):
+    if SAFETY.search(s.text) or dangerous_product(s.text):
         return "safety_or_legal"
+    if serious_complaint(s.text):
+        return "high_priority_complaint"
     if wants_human(s.text):
         return "customer_requested"
     if ANGRY.search(s.text) and (

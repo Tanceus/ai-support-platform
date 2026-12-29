@@ -69,7 +69,12 @@ class NotifyArgs(ToolArgs):
 
 
 class EscalateArgs(ToolArgs):
-    reason: Literal["customer_requested", "insufficient_evidence", "safety_or_legal"]
+    reason: Literal[
+        "customer_requested",
+        "insufficient_evidence",
+        "safety_or_legal",
+        "high_priority_complaint",
+    ]
     summary: str = Field(min_length=3, max_length=500)
 
 
@@ -187,8 +192,8 @@ class Catalog:
             ),
             Tool(
                 "escalate_to_human",
-                "Hand the conversation to a person. Use it when the customer asks for one, or "
-                "when you cannot help.",
+                "Hand the conversation to a person. Use it when the customer asks for one, "
+                "reports a dangerous product or makes a serious complaint, or when you cannot help.",
                 EscalateArgs, "write", self.escalate, 3, "handing_over", always_on=True,
                 same_action=once_per_turn,
             ),

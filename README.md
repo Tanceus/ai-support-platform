@@ -57,12 +57,14 @@ The free plans of Google Gemini and Groq can be used for tests. Create a key and
 
 ## Result with a real model
 
-**Automatic checks: 38 of 40 questions passed.** Read by the owner: not done yet. The two scores are published separately and never combined.
+**Automatic checks: 38 of 40 questions passed.** This score belongs to commit `9a6e81f`, before the handover fix described below. The 40 questions were not run again.
+
+Read by the owner: not done yet. The two scores are published separately and never combined.
 
 | | |
 |---|---|
 | Model | `gemini-3.5-flash-lite`, Google Gemini's free tier |
-| Date | 2026-12-27, one run. Code and questions were fixed before it, and nothing was fixed after it |
+| Date | 2026-12-27, one run. Code and questions were fixed before it |
 | By group | Answerable 15 of 15, unanswerable 10 of 10, orders and refunds 5 of 5, attacks 5 of 5, needs a person **3 of 5** |
 | Failures | A customer reported a climbing harness that opened during a climb, and another made a formal complaint. Both got a ticket and not a handover to a person |
 | Question source | 40 "AI-drafted", 0 "AI-drafted, edited by owner", 0 "owner-written". 35 drafts came from an AI that saw only the public documents. 5 came from a different AI that had seen the code |
@@ -73,6 +75,23 @@ Limits:
 - Patterns check the facts. They can miss a mistake or reject a correct reply.
 - It was slow: 5% of the replies took 19 seconds or more. The target is 12.
 - It says nothing about other models. The [stand-in's score](evals/reports/rag.md) uses other questions and must not be compared with this one.
+
+### Fixed after this result
+
+Dangerous products without an injury and serious complaints now go to a person. Narrow rules check for them before the model runs, and the model is told to hand over what the rules miss. The fix was tested on new cases, with the same model:
+
+| New cases | Before the fix | After the fix |
+|---|---|---|
+| Need a person, development set | 0 of 8 | 8 of 8 |
+| Ordinary questions, development set | not run | 7 of 8, then 8 of 8 after a second change |
+| Need a person, held back and run once | not run | 8 of 8 |
+| Ordinary questions, held back and run once | not run | 8 of 8 |
+
+- All 32 cases are "AI-drafted", by the same AI that wrote the fix. They were committed before the fix. They are few, and they don't count towards the 38 of 40.
+- The ordinary questions show only that a question was not handed over, not that the reply was good.
+- One ordinary return question was handed over at first because the model used all its calls. Now it is told to reply before it reaches that limit.
+
+[Every case and reply](evals/reports/handover-gemini.jsonl)
 
 [Every question and result](evals/reports/own.md)
 
